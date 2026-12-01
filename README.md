@@ -6,6 +6,8 @@ https://services1.arcgis.com/9pLtiug18wgR3gBR/arcgis/rest/services/CPP_Global_Pu
 
 Nothing is stored in this repository except the page. Each visitor's browser loads the latest figures from the layer when the page opens, and again every 15 minutes while it stays open. No sign-in, key or token is used.
 
+The time at the top of the page is the sync notebook's last successful run, which the notebook (version 1.0.7 or later) records on the public item even when nothing changed. It is shown in each visitor's own time zone. With an older notebook the page shows when the figures last changed instead.
+
 ## What's in the repository
 
 ```
@@ -40,6 +42,6 @@ The page shows "The data could not be loaded" with the reason. Check that:
 
 * **Texts**: the introduction is in `<header>`, and "About these figures" is in the `notes` section near the end of the HTML.
 * **Settings**: `CFG` at the top of the script holds the layer address and how often the page reloads the data.
-* **Links to a filtered view**: filters are kept in the address, so a link such as `?country=Yemen&year=2025|2026&month=1|2|3` opens the page with those filters set. Every filter accepts several values, separated by `|`.
+* **Links to a filtered view**: filters are kept in the address, so a link such as `?country=Yemen&year=2025|2026&month=1|2|3` opens the page with those filters set. Every filter accepts several values, separated by `|`. Regions use their P-codes, for example `?region=UA63`.
 
-The map is drawn with the ArcGIS Maps SDK for JavaScript 5.1 (loaded from js.arcgis.com, no sign-in needed): one circle per region sized by people reached, a choice of Esri basemaps, colour by country or implementation, and a pop-up per region. The visitor's basemap and colour choice are remembered in their browser. Below the map, a bar chart shows people reached in each region of the countries selected in the Country filter. Regions follow OCHA's COD-AB boundaries, as assigned by the sync notebook.
+The map is drawn with the ArcGIS Maps SDK for JavaScript 5.1 (loaded from js.arcgis.com, no sign-in needed): one circle per region sized by people reached, a choice of Esri basemaps, colour by country or implementation, and a pop-up per region. The visitor's basemap and colour choice are remembered in their browser. Below the map, a bar chart shows people reached in each region of the selected countries. Regions can be filtered three ways: the Region filter, a bar in that chart, or the filter button in a region's pop-up on the map; every figure on the page then follows the selection. Regions follow OCHA's COD-AB boundaries, as assigned by the sync notebook.

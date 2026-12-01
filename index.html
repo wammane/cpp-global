@@ -239,7 +239,7 @@ footer a{color:var(--cta)}
 
     <section class="wrap band" aria-labelledby="h-map">
       <div class="hd"><img src="assets/icons/pin.svg" alt=""><h2 id="h-map">Where sessions took place</h2></div>
-      <p class="sub">Each circle is a region, such as an oblast, a governorate or the Gaza Strip, sized by people reached. Select a circle for details, or a country in the list to focus on it and see its regions below.</p>
+      <p class="sub">Each circle is a region, such as an oblast, a governorate or the Gaza Strip, sized by people reached. Select a circle for details; the filter button in its pop-up shows only that region. Select a country in the list to focus on it and see its regions below.</p>
       <div class="mapgrid">
         <div>
           <div class="mapwrap"><div id="map" class="map"><p class="msg">Loading the map…</p></div>
@@ -327,7 +327,7 @@ footer a{color:var(--cta)}
       </div>
       <div>
         <h3>Updates</h3>
-        <p>The data are recounted from the field reports about every 15 minutes, and this page reloads them every 15 minutes while it is open.</p>
+        <p>The data are recounted from the field reports about every 15 minutes, and this page reloads them every 15 minutes while it is open. The time at the top of the page is the last successful check, shown in your own time zone; it moves on even when no new reports came in.</p>
         <h3>Map disclaimer</h3>
         <p>The boundaries and names shown and the designations used on the map do not imply official endorsement or acceptance by Norwegian People's Aid.</p>
       </div>
@@ -341,6 +341,7 @@ footer a{color:var(--cta)}
 'use strict';
 const CFG = {
   service: "https://services1.arcgis.com/9pLtiug18wgR3gBR/arcgis/rest/services/CPP_Global_Public_Summary/FeatureServer/0",
+  items: "https://www.arcgis.com/sharing/rest/content/items/",   // public item details: the sync writes its last successful run there
   refreshMinutes: 15,
   pageSize: 1000
 };
@@ -378,12 +379,25 @@ const GROUPS = [{label: "Children", field: "Children", parts: ["girls", "boys"]}
 const FEMALE = ["girls", "women", "tw", "rw"], MALE = ["boys", "men", "tm", "rm"];
 // share ring: drawn clockwise from the top, so girls sit next to women on the left (female) side and boys next to men on the right
 const RING = ["boys", "men", "tm", "rm", "sexnr", "grpnr", "rw", "tw", "women", "girls"];
-const RING_LEGEND = ["girls", "women", "tw", "rw", "boys", "men", "tm", "rm", "sexnr", "grpnr"];
+const RING_LEGEND = ["girls", "boys", "women", "men", "tw", "tm", "rw", "rm", "sexnr", "grpnr"];
+
+// regions: the region code where one is recorded, otherwise one "no region recorded" value per country
+const REGINFO = new Map();
+const regKey = r => r.Location_Level === "ADM1" && r.Admin1_Pcode ? r.Admin1_Pcode : "none:" + (r.Country_ISO3 || r.Country || "");
+function indexRegions(rows) {
+  REGINFO.clear();
+  for (const r of rows) { const k = regKey(r); if (!REGINFO.has(k)) { const none = k.startsWith("none:");
+    REGINFO.set(k, {name: none ? "No region recorded" : (r.Admin1_Name || r.Admin1_Pcode), country: r.Country || NR, none}); } }
+}
+const regInfo = v => REGINFO.get(v) || {name: v, country: "", none: false};
+const regLabel = v => { const i = regInfo(v); return i.country ? `${i.name}, ${i.country}` : i.name; };
+const regSort = (a, b) => { const x = regInfo(a), y = regInfo(b); return x.country.localeCompare(y.country) || (x.none - y.none) || x.name.localeCompare(y.name); };
 
 const FILTERS = [
   {k: "year", label: "Year", get: r => r.Year == null ? NR : String(r.Year), sort: (a, b) => b - a},
   {k: "month", label: "Month", get: r => r.Month == null ? NR : String(r.Month), name: v => MONTH[v - 1] || v, sort: (a, b) => a - b},
   {k: "country", label: "Country", get: r => r.Country || NR},
+  {k: "region", label: "Region", get: regKey, name: regLabel, sort: regSort},
   {k: "nature", label: "Session type", get: r => r.Project_Nature || NR, name: v => ({CPP: "CPP", FIRST_AID: "First aid"}[v] || v)},
   {k: "impl", label: "Implementation", get: r => r.Implementation || "NONE", name: v => ({DIRECT: "Direct (NPA)", PARTNER: "Through partners", NONE: NR}[v] || v)},
   {k: "partner", label: "Partner", get: r => r.Implementing_Partner || NR},
@@ -397,7 +411,9 @@ try { const q = new URLSearchParams(location.search); for (const f of FILTERS) i
 const ui = {timeIv: "year", mixIv: "month", showAll: false, donAll: false, regAll: new Set(), pop: null};
 
 let ROWS = [], F = [];
-const matches = (r, except) => FILTERS.every(f => f.k === except || !state[f.k].size || state[f.k].has(f.get(r)));
+// except: one filter, or a list of filters, to leave out (a selector lists every value its own filter allows)
+const matches = (r, except) => FILTERS.every(f => (Array.isArray(except) ? except.includes(f.k) : f.k === except) || !state[f.k].size || state[f.k].has(f.get(r)));
+const skipFor = k => k === "country" ? ["country", "region"] : k;   // regions sit inside countries: choosing a country ignores the region choice
 const sum = (rows, k) => rows.reduce((s, r) => s + (r[k] || 0), 0);
 function group(rows, keyFn) {
   const m = new Map();
@@ -441,13 +457,23 @@ async function load() {
   }
   return rows;
 }
+// time of the sync's last successful run, which it records on the public item even when nothing changed
+async function lastRun() {
+  try {
+    const s = await fetch(`${CFG.service.replace(/\/\d+$/, "")}?f=json`, {cache: "no-store"}).then(r => r.json());
+    if (!s || !s.serviceItemId) return 0;
+    const it = await fetch(`${CFG.items}${encodeURIComponent(s.serviceItemId)}?f=json&_=${Date.now()}`, {cache: "no-store"}).then(r => r.json());
+    const ms = Number(it && it.properties && it.properties.cppglobal && it.properties.cppglobal.lastRunMs);
+    return Number.isFinite(ms) && ms > 0 ? ms : 0;
+  } catch (e) { return 0; }
+}
 async function refresh() {
   try {
-    const rows = await load();
+    const [rows, run] = await Promise.all([load(), lastRun()]);
     const first = !ROWS.length;
-    ROWS = rows;
+    ROWS = rows; indexRegions(rows);
     $("status").classList.add("hidden"); $("content").classList.remove("hidden");
-    const last = Math.max(0, ...rows.map(r => r.Row_Updated || 0));
+    const last = Math.max(run, 0, ...rows.map(r => r.Row_Updated || 0));
     showUpdated(last);
     update();
     if (first) initMap();
@@ -468,7 +494,7 @@ function showUpdated(ms) {
   try { zone = new Intl.DateTimeFormat("en-GB", {timeZoneName: "shortOffset"}).formatToParts(d).find(p => p.type === "timeZoneName")?.value || ""; } catch (e) {}
   try { iana = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
   el.innerHTML = `Data updated ${esc(when)} <span class="tz">(your time zone${zone ? ", " + esc(zone) : ""})</span>`;
-  el.title = `Shown in the time zone of your device${iana ? ": " + iana : ""}`;
+  el.title = `Last successful check of the field reports, shown in the time zone of your device${iana ? ": " + iana : ""}`;
 }
 
 // ---------- filters ----------
@@ -505,7 +531,7 @@ function placePop(btn) {
 function closePop() { $("pop").hidden = true; ui.pop = null; }
 function openFilterPop(k, btn) {
   const f = FBY[k], set = state[k], people = new Map();
-  for (const r of ROWS) if (matches(r, k)) { const v = f.get(r); people.set(v, (people.get(v) || 0) + (r.Total || 0)); }
+  for (const r of ROWS) if (matches(r, skipFor(k))) { const v = f.get(r); people.set(v, (people.get(v) || 0) + (r.Total || 0)); }
   for (const v of set) if (!people.has(v)) people.set(v, 0);
   const items = [...people.keys()].sort(f.sort || ((a, b) => nameOf(f, a).localeCompare(nameOf(f, b))));
   $("pop").innerHTML = `<div class="pop-h">${esc(f.label)}${items.length > 8 ? '<input id="pop-q" type="search" placeholder="Search" aria-label="Search values">' : ""}</div>
@@ -533,8 +559,11 @@ function runText(nums, name) {
 }
 function renderHeadline(total) {
   if (!F.length) { $("headline").textContent = "No sessions match these filters"; return; }
-  const countries = new Set(F.map(r => r.Country)).size;
-  const where = state.country.size === 1 ? ` in ${[...state.country][0]}` : ` in ${countries} ${countries === 1 ? "country" : "countries"}`;
+  const countries = new Set(F.map(r => r.Country)), rs = [...state.region];
+  let where;
+  if (rs.length === 1) { const i = regInfo(rs[0]); where = i.none ? ` in ${i.country} (no region recorded)` : ` in ${i.name}, ${i.country}`; }
+  else if (rs.length > 1) where = ` in ${rs.length} regions${countries.size === 1 ? " of " + [...countries][0] : ""}`;
+  else where = state.country.size === 1 ? ` in ${[...state.country][0]}` : ` in ${countries.size} ${countries.size === 1 ? "country" : "countries"}`;
   const ys = [...state.year].filter(v => v !== NR), ms = [...state.month].filter(v => v !== NR);
   const yt = ys.length ? runText(ys, String) : "", mt = ms.length ? runText(ms, m => MONTH[m - 1]) : "";
   let when;
@@ -560,7 +589,7 @@ function renderKpis(total) {
   $("kpis").innerHTML = k.map(([c, v, l]) => `<div class="kpi ${c}">${c ? '<img src="assets/icons/two-humans.svg" alt="">' : ""}<b>${v}</b><span>${esc(l)}</span></div>`).join("");
 }
 function renderRank() {
-  const g = group(ROWS.filter(r => matches(r, "country")), r => r.Country || NR).sort((a, b) => b.Total - a.Total), max = Math.max(1, ...g.map(x => x.Total));
+  const g = group(ROWS.filter(r => matches(r, skipFor("country"))), r => r.Country || NR).sort((a, b) => b.Total - a.Total), max = Math.max(1, ...g.map(x => x.Total));
   $("rank").innerHTML = g.length ? g.map(x => { const on = state.country.has(x.key);
     return `<button type="button" data-c="${esc(x.key)}" class="${on ? "on" : ""}" aria-pressed="${on}"><span class="n">${esc(x.key)}</span><span class="v">${fmt(x.Total)}</span><span class="bar"><i style="width:${(100 * x.Total / max).toFixed(1)}%"></i></span></button>`; }).join("")
     : `<p class="empty">No sessions match these filters.</p>`;
@@ -574,29 +603,34 @@ function hbRow(name, value, share, width, opts = {}) {
 }
 function renderRegions() {
   const box = $("regions"), sub = $("reg-sub");
-  if (!state.country.size) {
+  // all regions of the chosen countries, so more can be selected; the selected ones are highlighted
+  const base = ROWS.filter(r => matches(r, "region")), cs = new Set(state.country);
+  if (!cs.size) for (const k of state.region) { const i = regInfo(k); if (i.country) cs.add(i.country); }
+  if (!cs.size) {
     const g = group(F, r => r.Country || NR).sort((a, b) => b.Total - a.Total);
     sub.textContent = "Choose a country to see how many people were reached in each of its regions.";
     box.innerHTML = g.length ? `<div class="pick"><p>Pick a country here, in the list beside the map or in the Country filter.</p><div>${g.map(x => `<button type="button" class="btn" data-c="${esc(x.key)}">${esc(x.key)}<em>${short(x.Total)}</em></button>`).join("")}</div></div>`
       : `<p class="empty">No sessions match these filters.</p>`;
     return;
   }
-  const countries = group(F, r => r.Country || NR).sort((a, b) => b.Total - a.Total);
+  const countries = group(base.filter(r => cs.has(r.Country || NR)), r => r.Country || NR).sort((a, b) => b.Total - a.Total);
   if (!countries.length) { sub.textContent = ""; box.innerHTML = `<p class="empty">No sessions match these filters.</p>`; return; }
   const blocks = countries.map(c => {
-    const regs = group(c.rows, r => r.Location_Level === "ADM1" && r.Admin1_Pcode ? r.Admin1_Pcode : "");
-    return {c, named: regs.filter(g => g.key && g.Total > 0).sort((a, b) => b.Total - a.Total), none: regs.find(g => !g.key && g.Total > 0)};
+    const regs = group(c.rows, regKey);
+    return {c, named: regs.filter(g => !regInfo(g.key).none && g.Total > 0).sort((a, b) => b.Total - a.Total), none: regs.find(g => regInfo(g.key).none && g.Total > 0)};
   });
   const max = Math.max(1, ...blocks.flatMap(b => [...b.named.map(g => g.Total), b.none ? b.none.Total : 0]));
-  sub.textContent = countries.length === 1
+  sub.textContent = (countries.length === 1
     ? `Regions of ${countries[0].key}, largest first. Shares are of the country's total.`
-    : "Regions of the selected countries, largest first. Shares are of each country's total.";
+    : "Regions of the selected countries, largest first. Shares are of each country's total.") + " Select a region to filter the page.";
   const limit = 12;
   box.innerHTML = blocks.map(({c, named, none}) => {
-    const all = ui.regAll.has(c.key), shown = all ? named : named.slice(0, limit);
-    const rows = shown.map(g => { const r0 = g.rows[0], nm = r0.Admin1_Name || g.key;
-      return hbRow(nm, g.Total, pct(g.Total, c.Total), 100 * g.Total / max, {title: `${nm}, ${c.key}: ${fmt(g.Total)} people in ${fmt(g.Sessions)} sessions`}); }).join("")
-      + (none ? hbRow("No region recorded", none.Total, pct(none.Total, c.Total), 100 * none.Total / max, {nr: true, title: `${c.key}: ${fmt(none.Total)} people from sessions without a known region`}) : "");
+    const all = ui.regAll.has(c.key), shown = all ? named : named.filter((g, i) => i < limit || state.region.has(g.key));
+    const rows = shown.map(g => { const nm = regInfo(g.key).name;
+      return hbRow(nm, g.Total, pct(g.Total, c.Total), 100 * g.Total / max, {attr: `data-r="${esc(g.key)}"`, on: state.region.has(g.key),
+        title: `${nm}, ${c.key}: ${fmt(g.Total)} people in ${fmt(g.Sessions)} sessions`}); }).join("")
+      + (none ? hbRow("No region recorded", none.Total, pct(none.Total, c.Total), 100 * none.Total / max, {attr: `data-r="${esc(none.key)}"`, on: state.region.has(none.key), nr: true,
+        title: `${c.key}: ${fmt(none.Total)} people from sessions without a known region`}) : "");
     const more = named.length > limit ? `<button type="button" class="btn more cta" data-more="${esc(c.key)}">${all ? `Show the ${limit} largest only` : `Show all ${named.length} regions of ${esc(c.key)}`}</button>` : "";
     const count = named.length ? `${named.length} ${named.length === 1 ? "region" : "regions"}` : "no region recorded";
     return `<div class="hb-h"><b>${esc(c.key)}</b><span>${fmt(c.Total)} people · ${count}</span></div>${rows}${more}`;
@@ -712,7 +746,8 @@ function renderShare(sp) {
   const g = sp.groups, pwd = sum(F, "PwD");
   const tiles = [[pct(fem, known), fem, "female"], [pct(mal, known), mal, "male"], [pct(g.Children, total), g.Children, "children"],
                  [pct(g.Adults, total), g.Adults, "adults"], [pct(pwd, total), pwd, "with disabilities"]];
-  $("share").innerHTML = `<svg class="donut" viewBox="0 0 260 260" role="img" aria-label="${esc(ll.map(([s, v]) => `${s.label} ${pct(v, tot)}`).join(", "))}">${paths}<text class="t1" x="130" y="134">${short(total)}</text><text class="t2" x="130" y="154">people</text></svg>
+  const big = fmt(total), fs = big.length <= 7 ? 22 : big.length <= 9 ? 19 : 16;
+  $("share").innerHTML = `<svg class="donut" viewBox="0 0 260 260" role="img" aria-label="${esc(ll.map(([s, v]) => `${s.label} ${pct(v, tot)}`).join(", "))}">${paths}<text class="t1" x="130" y="134" style="font-size:${fs}px">${big}</text><text class="t2" x="130" y="154">people</text></svg>
     <ul class="leg">${ll.map(([s, v]) => `<li><i style="background:${s.color}"></i><span>${esc(s.label)}</span><b>${fmt(v)}</b><em>${pct(v, tot)}</em></li>`).join("")}</ul>
     <div class="sums">${tiles.map(([p, n, l]) => `<span><b>${p}</b><em>${fmt(n)}</em>${l}</span>`).join("")}</div>`;
 }
@@ -764,6 +799,7 @@ const BASEMAPS = [{id: "gray-vector", label: "Light gray", sw: "#e9eae8"}, {id: 
   {id: "topo-vector", label: "Topographic", sw: "linear-gradient(135deg,#eef2df,#c3d49e)"}, {id: "hybrid", label: "Imagery with labels", sw: "linear-gradient(135deg,#3e5638,#8b9b62)"},
   {id: "satellite", label: "Imagery", sw: "linear-gradient(135deg,#2c402d,#6a7a49)"}, {id: "osm", label: "OpenStreetMap", sw: "linear-gradient(135deg,#f2efe9 58%,#aad3df 58%)"}];
 const CAT_COLORS = [K.green, K.blue, K.orange, K.coral, K.dk, K.lblue, K.yellow, K.salmon, K.gray, "#9ec96a"];
+const IMPL_COLORS = {DIRECT: K.green, PARTNER: K.blue, NONE: K.gray};   // fixed, so NPA keeps its green whichever share is larger
 const COLOR_BY = [{k: "", label: "Single colour"}, {k: "Country", label: "Country"}, {k: "Implementation", label: "Implementation"}];
 const store = {get(n) { try { return localStorage.getItem("cppglobal:" + n); } catch (e) { return null; } }, set(n, v) { try { localStorage.setItem("cppglobal:" + n, v); } catch (e) {} }};
 const M = {ready: false, basemap:BASEMAPS.some(b => b.id === store.get("basemap")) ? store.get("basemap") : "gray-vector",
@@ -774,12 +810,24 @@ async function initMap() {
   renderMapControls();
   if (!(await sdkReady(15000))) { mapMessage("The map could not load. All figures on this page are unaffected."); return; }
   try {
-    const [EsriMap, MapView, FeatureLayer, Graphic, Extent, Basemap] = await window.$arcgis.import(["@arcgis/core/Map.js", "@arcgis/core/views/MapView.js",
-      "@arcgis/core/layers/FeatureLayer.js", "@arcgis/core/Graphic.js", "@arcgis/core/geometry/Extent.js", "@arcgis/core/Basemap.js"]);
+    const [EsriMap, MapView, FeatureLayer, Graphic, Extent, Basemap, reactiveUtils] = await window.$arcgis.import(["@arcgis/core/Map.js", "@arcgis/core/views/MapView.js",
+      "@arcgis/core/layers/FeatureLayer.js", "@arcgis/core/Graphic.js", "@arcgis/core/geometry/Extent.js", "@arcgis/core/Basemap.js", "@arcgis/core/core/reactiveUtils.js"]);
     Object.assign(M, {EsriMap, MapView, FeatureLayer, Graphic, Extent, Basemap});
     $("map").innerHTML = "";
     M.view = new MapView({container: $("map"), map: new EsriMap(), spatialReference: {wkid: 3857}, center: [40, 25], zoom: 3, constraints: {snapToZoom: false, minZoom: 2}});
     try { M.view.navigation.mouseWheelZoomEnabled = false; } catch (e) {}
+    // "Show this region only" in a region's pop-up filters the whole page to that region
+    try {
+      reactiveUtils.on(() => M.view.popup, "trigger-action", e => {
+        if (!e.action || e.action.id !== "cpp-region") return;
+        const a = (M.view.popup.selectedFeature || {}).attributes || {}, reg = M.regions[(a.oid || 0) - 1];
+        const k = a.rkey || (reg ? regKey(reg.rows[0]) : "");
+        if (!k) return;
+        state.region.clear(); state.region.add(k);
+        try { M.view.closePopup(); } catch (er) {}
+        update();
+      });
+    } catch (e) { console.warn(e); }
     M.ready = true;
     setBasemap(M.basemap);
     drawMap();
@@ -803,7 +851,9 @@ function categories(regs) {
   if (!M.colorBy) return [];
   const per = new Map();
   for (const g of regs) for (const r of g.rows) { const v = catOf(r); per.set(v, (per.get(v) || 0) + (r.Total || 0)); }
-  return [...per].sort((a, b) => b[1] - a[1]).map(([k, v], i) => ({key: k, label: M.colorBy === "Implementation" ? FBY.impl.name(k) : k, people: v, color: CAT_COLORS[i % CAT_COLORS.length]}));
+  const impl = M.colorBy === "Implementation";
+  return [...per].sort((a, b) => b[1] - a[1]).map(([k, v], i) => ({key: k, label: impl ? FBY.impl.name(k) : k, people: v,
+    color: impl ? (IMPL_COLORS[k] || K.gray) : CAT_COLORS[i % CAT_COLORS.length]}));
 }
 function catOf(r) { return M.colorBy === "Implementation" ? (r.Implementation || "NONE") : (r[M.colorBy] || NR); }
 function regionCat(g) {
@@ -820,7 +870,7 @@ async function drawMap() {
   const max = Math.max(1, ...regs.map(g => g.Total));
   const graphics = regs.map((g, i) => { const r0 = g.rows[0], sp = split(g.rows);
     return new M.Graphic({geometry: {type: "point", longitude: r0.Map_Lon, latitude: r0.Map_Lat, spatialReference: {wkid: 4326}},
-      attributes: {oid: i + 1, region: r0.Admin1_Name || r0.Admin1_Pcode || "", country: r0.Country || "", cat: M.colorBy ? regionCat(g) : "",
+      attributes: {oid: i + 1, rkey: regKey(r0), region: r0.Admin1_Name || r0.Admin1_Pcode || "", country: r0.Country || "", cat: M.colorBy ? regionCat(g) : "",
         people: g.Total, sessions: g.Sessions, children: sp.groups.Children, adults: sp.groups.Adults, teachers: sp.groups.Teachers, trainers: sp.groups.Trainers,
         female: FEMALE.reduce((a, k) => a + sp[k], 0), male: MALE.reduce((a, k) => a + sp[k], 0)}}); });
   const num = n => ({name: n, type: "double"});
@@ -830,15 +880,16 @@ async function drawMap() {
     ? {type: "unique-value", field: "cat", defaultSymbol: sym(K.gray), uniqueValueInfos: M.cats.map(c => ({value: c.key, label: c.label, symbol: sym(c.color)})), visualVariables: [size]}
     : {type: "simple", symbol: sym(K.green), visualVariables: [size]};
   const layer = new M.FeatureLayer({source: graphics, objectIdField: "oid", geometryType: "point", spatialReference: {wkid: 4326}, title: "People reached by region",
-    fields: [{name: "oid", type: "oid"}, {name: "region", type: "string"}, {name: "country", type: "string"}, {name: "cat", type: "string"},
+    fields: [{name: "oid", type: "oid"}, {name: "rkey", type: "string"}, {name: "region", type: "string"}, {name: "country", type: "string"}, {name: "cat", type: "string"},
              ...["people", "sessions", "children", "adults", "teachers", "trainers", "female", "male"].map(num)],
     outFields: ["*"], renderer,
     labelingInfo: [{labelPlacement: "center-center", where: `people >= ${Math.round(max * .06)}`,
       labelExpressionInfo: {expression: "var v = $feature.people; IIf(v >= 1000000, Text(v / 1000000, '#.#') + 'M', IIf(v >= 10000, Text(v / 1000, '#') + 'k', IIf(v >= 1000, Text(v / 1000, '#.#') + 'k', Text(v, '#'))))"},
       symbol: {type: "text", color: "#ffffff", haloColor: [3, 53, 32, .6], haloSize: 1, font: {size: 10.5, weight: "bold", family: "Noto Sans"}}}],
-    popupTemplate: {title: "{region}, {country}", content: [{type: "fields", fieldInfos: [
+    popupTemplate: {title: "{region}, {country}", outFields: ["*"], content: [{type: "fields", fieldInfos: [
       ["people", "People reached"], ["sessions", "Sessions"], ["children", "Children"], ["adults", "Adults"], ["teachers", "Teachers"], ["trainers", "Trainers"],
-      ["female", "Female (where recorded)"], ["male", "Male (where recorded)"]].map(([fieldName, label]) => ({fieldName, label, format: {digitSeparator: true, places: 0}}))}]}});
+      ["female", "Female (where recorded)"], ["male", "Male (where recorded)"]].map(([fieldName, label]) => ({fieldName, label, format: {digitSeparator: true, places: 0}}))}],
+      actions: [{type: "button", id: "cpp-region", title: "Show this region only", icon: "filter"}]}});
   if (M.layer) M.view.map.remove(M.layer);
   M.layer = layer; M.view.map.add(layer);
   const key = regs.map(g => g.key).sort().join(",");
@@ -871,6 +922,12 @@ function openBasemapPop(btn) {
   ui.pop = "basemap"; placePop(btn);
 }
 
+// selected regions outside the selected countries would hide everything; drop them when the countries change
+function pruneRegions() {
+  if (!state.country.size) return;
+  for (const k of [...state.region]) if (!state.country.has(regInfo(k).country)) state.region.delete(k);
+}
+
 // ---------- events ----------
 document.addEventListener("click", e => {
   const t = e.target.closest("button");
@@ -880,10 +937,11 @@ document.addEventListener("click", e => {
   if (t.id === "btn-basemap") { if (ui.pop === "basemap" && !$("pop").hidden) return closePop(); return openBasemapPop(t); }
   if (t.id === "btn-fit") return fitMap();
   if (t.id === "reset") { for (const f of FILTERS) state[f.k].clear(); closePop(); return update(); }
-  if (t.matches("[data-rmf]")) { state[t.dataset.rmf].delete(t.dataset.rmv); return update(); }
+  if (t.matches("[data-rmf]")) { state[t.dataset.rmf].delete(t.dataset.rmv); if (t.dataset.rmf === "country") pruneRegions(); return update(); }
   if (t.matches("[data-clear]")) { if (FBY[ui.pop]) state[ui.pop].clear(); closePop(); return update(); }
   if (t.matches("[data-done]")) return closePop();
-  if (t.matches("[data-c]")) { const s = state.country, c = t.dataset.c; s.has(c) ? s.delete(c) : s.add(c); return update(); }
+  if (t.matches("[data-c]")) { const s = state.country, c = t.dataset.c; s.has(c) ? s.delete(c) : s.add(c); pruneRegions(); return update(); }
+  if (t.matches("[data-r]")) { const s = state.region, k = t.dataset.r; s.has(k) ? s.delete(k) : s.add(k); return update(); }
   if (t.matches("[data-d]")) { const s = state.donor, d = t.dataset.d; s.has(d) ? s.delete(d) : s.add(d); return update(); }
   if (t.matches("[data-more]")) { const k = t.dataset.more;
     if (k === "donors") { ui.donAll = !ui.donAll; return renderDonors(); }
@@ -897,6 +955,7 @@ document.addEventListener("change", e => {
   if (t.name === "pv" && FBY[ui.pop]) {
     const s = state[ui.pop]; s.clear();
     for (const i of $("pop").querySelectorAll("input[name=pv]:checked")) s.add(i.value);
+    if (ui.pop === "country") pruneRegions();
     return update();
   }
   if (t.name === "bm") { setBasemap(t.value); return closePop(); }
