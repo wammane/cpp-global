@@ -1,0 +1,45 @@
+# CPP Global – public dashboard
+
+A one-page public dashboard of people reached by NPA's Conflict Preparedness and Protection (CPP) and first aid sessions. It reads the public, read-only summary layer that the CPP Global notebooks keep up to date:
+
+https://services1.arcgis.com/9pLtiug18wgR3gBR/arcgis/rest/services/CPP_Global_Public_Summary/FeatureServer/0
+
+Nothing is stored in this repository except the page. Each visitor's browser loads the latest figures from the layer when the page opens, and again every 15 minutes while it stays open. No sign-in, key or token is used.
+
+## What's in the repository
+
+```
+index.html            the page
+assets/fonts/         Folkehjelp Sans and Space Mono as web fonts (WOFF2)
+assets/logos/         the CPP and NPA logos
+assets/icons/         NPA icons used beside the section titles
+assets/favicon.png    the CPP mark, for the browser tab
+```
+
+The look follows NPA's visual identity and the Report 210x170 template: NPA green for the cover, dark and super dark green for text, reflective green only for live data and buttons, neutral 1 for the fact box, and the report's graph colours for charts.
+
+**Font licence:** on a public site the font files can be downloaded by anyone. Space Mono is free to use (SIL Open Font License, included). Folkehjelp Sans is NPA's own typeface: check that NPA's licence covers use on a website before publishing. If it doesn't, delete the five `Folkehjelp*.woff2` files and the page falls back to the system font.
+
+## Publish it with GitHub Pages
+
+1. Create a repository (for example `cpp-global`) and add `index.html` and the `assets` folder at its root, keeping the folder structure.
+2. Go to **Settings → Pages**, choose the main branch and the root folder, and save.
+3. Make sure the Pages site is visible to the public, not only to members of the organization.
+4. The site appears at the address shown on the Pages screen after a minute or two.
+
+To preview before publishing, open `index.html` from your computer in a browser. If the fonts or figures don't show that way, preview it after publishing instead; some browsers block fonts on pages opened from disk.
+
+## If the figures don't load on the site
+
+The page shows "The data could not be loaded" with the reason. Check that:
+
+* *CPP Global - Public summary* is still shared with **Everyone** in ArcGIS Online.
+* Your ArcGIS Online organization doesn't restrict cross-origin requests. If it keeps a list of allowed origins, add the GitHub Pages address (for example `https://npa.github.io`).
+
+## Changing the page
+
+* **Texts**: the introduction is in `<header>`, and "About these figures" is in the `notes` section near the end of the HTML.
+* **Settings**: `CFG` at the top of the script holds the layer address and how often the page reloads the data.
+* **Links to a filtered view**: filters are kept in the address, so a link such as `?country=Yemen&year=2026` opens the page with those filters set.
+
+The map uses Esri's light grey basemap. Regions follow OCHA's COD-AB boundaries, as assigned by the sync notebook.
