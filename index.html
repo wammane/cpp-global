@@ -8,14 +8,15 @@
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <link rel="preload" href="assets/fonts/FolkehjelpSansCond-Extrabold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/FolkehjelpSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/light/main.css">
+<script type="module" src="https://js.arcgis.com/5.1/" onerror="window.__sdkFailed=true"></script>
 <style>
 /* VOICE  an NPA results report brought to life: calm, exact, the number first
    IDEA   the Report 210x170 template: a green cover between thin rules, then report pages
-   PICTURE the map of regions reached, green circles sized by people
-   COLOUR NPA green as the cover field, dark and super dark green for text and support, reflective green only for live data and buttons, neutrals for boxes; report graph colours for charts
-   TYPE   Folkehjelp Sans Cond Extrabold for the title, Cond Bold for headings, Folkehjelp Sans for text, Space Mono for figures and metadata
-   LAYOUT logo bar, green cover, filter strip, key figures between rules, map beside country list, month chart, breakdowns, tables, fact box, dark green footer */
+   PICTURE the ArcGIS map of regions reached, green circles sized by people
+   COLOUR NPA green cover, dark and super dark green text, reflective green only for live data, selections and buttons; one graph colour per beneficiary group
+   TYPE   Folkehjelp Sans Cond Extrabold title, Cond Bold headings, Folkehjelp Sans text, Space Mono figures and metadata
+   LAYOUT logo bar, green cover, filter chips, key figures between rules, map beside country list, time charts, who was reached, tables, fact box, dark green footer */
 @font-face{font-family:"Folkehjelp Sans";src:url(assets/fonts/FolkehjelpSans-Light.woff2) format("woff2");font-weight:300;font-display:swap}
 @font-face{font-family:"Folkehjelp Sans";src:url(assets/fonts/FolkehjelpSans-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Folkehjelp Sans";src:url(assets/fonts/FolkehjelpSans-Semibold.woff2) format("woff2");font-weight:600;font-display:swap}
@@ -25,13 +26,13 @@
 @font-face{font-family:"Space Mono";src:url(assets/fonts/SpaceMono-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
 :root{color-scheme:light;
   --green:#01ab4d;--dk:#045835;--ink:#033520;--cta:#d1fd68;--n1:#e6e9e1;--n2:#f9fcf7;--bg:#fff;
-  --blue:#1c6682;--lblue:#9ec9ec;--orange:#ffa629;--coral:#ff665b;
-  --c1:var(--green);--c2:var(--dk);--c3:var(--blue);--c4:var(--lblue);--c5:var(--n1);
   --sans:"Folkehjelp Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--cond:"Folkehjelp Sans Cond","Folkehjelp Sans",system-ui,sans-serif;
-  --mono:"Space Mono",ui-monospace,Menlo,Consolas,monospace}
+  --mono:"Space Mono",ui-monospace,Menlo,Consolas,monospace;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23045835' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--sans);overflow-x:clip}
 a{color:var(--dk)}
+button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
 .band{padding-block:clamp(30px,4vw,60px)}
 .brandbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px}
@@ -43,68 +44,123 @@ a{color:var(--dk)}
 .live{display:inline-flex;align-items:center;gap:8px;background:var(--cta);color:var(--ink);font:400 13px/1.3 var(--mono);padding:6px 11px;border-radius:3px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--dk);animation:blink 2s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
-h1{font:800 clamp(38px,5.6vw,68px)/1.02 var(--cond);margin:18px 0 16px;text-wrap:balance;max-width:17ch}
+h1{font:800 clamp(38px,5.6vw,68px)/1.04 var(--cond);margin:18px 0 16px;text-wrap:balance;max-width:20ch}
 .ingress{margin:0;max-width:62ch;font:600 clamp(18px,1.6vw,21px)/1.45 var(--sans)}
-.filters{position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:1px solid var(--n1)}
-.filters .wrap{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:end;padding-block:12px}
-.filters label{display:grid;gap:3px;font:600 13px/1.3 var(--sans);color:var(--dk);flex:1 1 120px;max-width:220px}
-.filters label.wide{flex-basis:165px;max-width:260px}
-select,button{font:400 16px var(--sans);color:var(--ink)}
-select{min-height:44px;padding:8px 32px 8px 10px;border:1px solid var(--dk);border-radius:3px;background:var(--n2);width:100%;appearance:none;
-  background-image:linear-gradient(45deg,transparent 50%,var(--dk) 50%),linear-gradient(135deg,var(--dk) 50%,transparent 50%);
-  background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;background-size:5px 5px;background-repeat:no-repeat}
-select.on{background-color:var(--cta);font-weight:600}
-button{min-height:44px;padding:8px 16px;border-radius:3px;border:1px solid var(--dk);background:var(--bg);cursor:pointer}
-button:hover:not(:disabled){background:var(--cta)}
-button:disabled{opacity:.45;cursor:default}
+/* filters */
+.filters{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--n1)}
+.fl-in{display:flex;gap:8px;align-items:center;padding-block:10px}
+.fl{display:flex;gap:6px;overflow-x:auto;flex:1;padding:3px}
+.chip{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 12px;column-gap:10px;align-items:center;min-height:50px;padding:5px 12px;border:1px solid var(--dk);border-radius:3px;background:var(--n2);cursor:pointer;text-align:left;max-width:240px}
+.chip::after{content:"";grid-row:1/3;grid-column:2;width:12px;height:8px;background:var(--chev) no-repeat center/12px 8px}
+.chip:hover{background:#fff}
+.chip.on{background:var(--cta)}
+.cl{font:600 12px/1.2 var(--sans);color:var(--dk)}
+.cv{font-size:15px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.reset{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--dk);border-radius:3px;background:var(--bg);cursor:pointer}
+.reset:hover{background:var(--cta)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:10px}
+.tags:empty{display:none}
+.tag{display:inline-flex;gap:8px;align-items:center;min-height:32px;padding:0 10px;border-radius:3px;border:0;background:var(--cta);font-size:14px;cursor:pointer}
+.tag span{font-size:17px;line-height:1}
+.pop{position:fixed;z-index:60;width:min(320px,calc(100vw - 24px));max-height:min(62vh,520px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--dk);border-radius:3px;box-shadow:0 14px 40px rgba(3,53,32,.2)}
+.pop-h{padding:12px 14px 8px;display:grid;gap:8px;font-weight:600}
+.pop-h input{min-height:42px;width:100%;padding:0 10px;border:1px solid var(--dk);border-radius:3px;font-size:16px}
+.pop-l{list-style:none;margin:0;padding:0 6px;overflow-y:auto}
+.pop-l label{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:40px;padding:0 8px;border-radius:3px;cursor:pointer;font-size:15px}
+.pop-l label:hover{background:var(--n2)}
+.pop-l input{width:18px;height:18px;accent-color:var(--green);margin:0}
+.pop-l em{font:400 12px var(--mono);font-style:normal;color:var(--dk)}
+.pop-f{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;border-top:1px solid var(--n1)}
+.btn{min-height:42px;padding:0 16px;border:1px solid var(--dk);border-radius:3px;background:#fff;cursor:pointer}
+.btn:hover{background:var(--n2)}
 .cta{background:var(--cta);border-color:var(--cta);font-weight:600}
+.cta:hover{background:var(--cta);filter:brightness(.96)}
 :focus-visible{outline:3px solid var(--dk);outline-offset:2px}
-#reset{margin-left:auto}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));column-gap:16px}
-.kpi{padding:14px 0 16px;border-top:2px solid var(--green);border-bottom:1px solid var(--green)}
-.kpi b{display:block;font:400 clamp(22px,2.1vw,28px)/1.15 var(--mono);color:var(--dk);white-space:nowrap;letter-spacing:-.02em}
-.kpi span{display:block;font-size:15px;color:var(--dk);margin-top:4px}
-.kpi.lead{grid-column:span 2;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center}
+/* key figures */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));column-gap:16px;border-bottom:1px solid var(--green)}
+.kpi{padding:16px 0 14px;border-top:1px solid var(--green)}
+.kpi b{display:block;padding-top:3px;font:400 clamp(22px,2vw,27px)/1.3 var(--mono);color:var(--dk);white-space:nowrap}
+.kpi span{display:block;font-size:15px;color:var(--dk);margin-top:2px}
+.kpi.lead{grid-column:span 2;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px;align-items:center;border-top-width:3px}
 .kpi.lead img{width:46px;height:46px;grid-row:1/3}
-.kpi.lead b{font-size:clamp(34px,4.2vw,48px);color:var(--green);font-weight:700}
+.kpi.lead b{font-size:clamp(32px,3.8vw,44px);color:var(--green)}
 .kpi.lead span{color:var(--ink);font-weight:600}
+/* sections */
 .hd{display:flex;align-items:center;gap:14px;margin:0 0 6px}
 .hd img{width:38px;height:38px;flex:none}
+.hd .seg{margin-left:auto}
 h2{font:700 clamp(28px,3vw,38px)/1.08 var(--cond);margin:0;text-wrap:balance;color:var(--ink)}
 .sub{color:var(--dk);font-weight:300;font-size:17px;margin:0 0 20px;max-width:75ch}
-.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
-#map{height:min(560px,70vh);min-height:360px;background:var(--n1);z-index:0;border:1px solid var(--n1)}
+.seg{display:inline-flex;border:1px solid var(--dk);border-radius:3px;overflow:hidden;flex:none}
+.seg button{min-height:38px;padding:0 13px;border:0;background:#fff;font-size:14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--dk)}
+.seg button[aria-pressed=true]{background:var(--dk);color:#fff;font-weight:600}
+/* map */
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+.mapwrap{position:relative;height:min(580px,72vh);min-height:400px;border:1px solid var(--n1);background:var(--n1)}
+.map{position:absolute;inset:0}
+.map .msg{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--dk)}
+.mover{position:absolute;z-index:3;display:flex;gap:6px;flex-wrap:wrap}
+.mover.tr{top:12px;right:12px;justify-content:flex-end}
+.mover.bl{left:12px;bottom:28px}
+.mbtn{min-height:40px;padding:0 12px;border-radius:3px;border:1px solid var(--dk);background:rgba(255,255,255,.94);box-shadow:0 3px 12px rgba(3,53,32,.16);font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.mbtn:hover:not(:disabled){background:var(--cta)}
+.mbtn:disabled{opacity:.55;cursor:default}
+.bm-sw{display:inline-block;width:20px;height:20px;border-radius:3px;border:1px solid rgba(0,0,0,.18);flex:none}
+.bm-row{display:flex;gap:10px;align-items:center}
+.mleg{background:rgba(255,255,255,.95);border:1px solid var(--n1);border-radius:3px;box-shadow:0 4px 18px rgba(3,53,32,.16);padding:10px 12px;width:min(250px,calc(100vw - 80px));font-size:13.5px}
+.mleg label{display:flex;gap:8px;align-items:center;color:var(--dk);margin-bottom:8px}
+.mleg select{flex:1;min-height:36px;border:1px solid var(--dk);border-radius:3px;background:var(--n2) var(--chev) no-repeat right 10px center/12px 8px;padding:0 30px 0 8px;font-size:14px;appearance:none}
+.mleg ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.mleg li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center}
+.mleg li i{width:12px;height:12px;border-radius:50%}
+.mleg li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mleg li b{font:400 12px var(--mono)}
+.mleg .note{margin:8px 0 0;color:var(--dk);font-size:12.5px}
+.heatbar{height:10px;border-radius:2px;background:linear-gradient(90deg,rgba(209,253,104,.6),#01ab4d,#045835,#033520);margin:8px 0 4px}
+.heatlab{display:flex;justify-content:space-between;color:var(--dk)}
 .mapnote,.caption{font:400 13px/1.5 var(--mono);color:var(--dk);margin:10px 0 0}
 .rank{display:grid;gap:4px}
-.rank button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;text-align:left;border:0;border-radius:3px;padding:8px 10px;background:transparent}
+.rank button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;text-align:left;border:0;border-radius:3px;padding:8px 10px;background:transparent;cursor:pointer}
 .rank button:hover{background:var(--n2)}
 .rank button.on{background:var(--cta)}
 .rank .n{font-weight:600}
 .rank .v{font:400 15px var(--mono);white-space:nowrap}
 .rank .bar{grid-column:1/-1;height:6px;background:var(--n1);overflow:hidden}
 .rank .bar i{display:block;height:100%;background:var(--green)}
-.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#month-svg text{font-family:var(--mono)}
+/* charts */
+.fig{position:relative;min-height:320px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig text{font-family:var(--mono)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--dk);margin:0 0 12px;padding:0;list-style:none}
 .legend i{display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-1px}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--n2);padding:9px 11px;border-radius:3px;font-size:14px;line-height:1.45;max-width:240px;opacity:0;transition:opacity .1s;z-index:5}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--n2);padding:9px 11px;border-radius:3px;font-size:14px;line-height:1.45;max-width:250px;opacity:0;transition:opacity .1s;z-index:5}
 .tip b{font-weight:600;color:var(--cta)}
+.tip i{display:inline-block;width:9px;height:9px;margin-right:6px}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
-.rows{display:grid;gap:12px}
-.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) auto;gap:10px;align-items:center}
-.row .bar{height:14px;background:var(--n2);overflow:hidden}
-.row .bar i{display:block;height:100%}
-.row .v{font:400 15px var(--mono);text-align:right;white-space:nowrap}
-.row .v small{color:var(--dk);font-size:12px;margin-left:6px}
-.fly{display:grid;grid-template-columns:minmax(0,1fr) 8.5em minmax(0,1fr);gap:8px 10px;align-items:center}
-.fly .h{font:700 12px var(--mono);color:var(--dk)}
-.fly .l{text-align:center;font-size:14px;font-weight:600}
-.fly .f,.fly .m{display:flex;align-items:center;gap:8px;font:400 13px var(--mono);white-space:nowrap}
-.fly .f{flex-direction:row-reverse}
-.fly .f i,.fly .m i{display:block;height:16px;flex:0 1 auto;min-width:2px}
-.fly .f i{background:var(--green)}.fly .m i{background:var(--dk)}
-.split{display:flex;height:10px;overflow:hidden;margin:4px 0 18px;background:var(--n1)}
-.split i:first-child{background:var(--green)}.split i:last-child{background:var(--dk)}
+/* who was reached */
+.grp{display:grid;gap:16px}
+.g-h{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:6px}
+.g-h b{font-weight:600}
+.g-h span{font:400 14px var(--mono);white-space:nowrap}
+.g-h small{color:var(--dk);font-size:12px;margin-left:6px}
+.g-bar{display:flex;height:16px;background:var(--n2);overflow:hidden}
+.g-bar i{display:block;height:100%}
+.g-k{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:5px;font-size:13px;color:var(--dk)}
+.g-k i{display:inline-block;width:10px;height:10px;margin-right:5px}
+.g-k em{font:400 12px var(--mono);font-style:normal}
+.donut{display:block;width:100%;max-width:260px;margin:0 auto 14px;overflow:visible}
+.donut path{stroke:#fff;stroke-width:2}
+.donut .t1{font:400 22px var(--mono);fill:var(--ink);text-anchor:middle}
+.donut .t2{font:400 12px var(--sans);fill:var(--dk);text-anchor:middle}
+.leg{list-style:none;margin:0;padding:0;display:grid}
+.leg li{display:grid;grid-template-columns:12px minmax(0,1fr) auto 3.2em;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--n1);font-size:15px}
+.leg li i{width:12px;height:12px}
+.leg b{font:400 14px var(--mono);white-space:nowrap}
+.leg em{font:400 12px var(--mono);font-style:normal;color:var(--dk);text-align:right}
+.sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin:16px 0 0}
+.sums span{background:var(--n2);border-top:1px solid var(--green);padding:8px 6px;text-align:center;font-size:13px;color:var(--dk)}
+.sums b{display:block;font:400 20px var(--mono);color:var(--ink)}
+/* tables */
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:9px 10px;border-bottom:1px solid var(--n1);text-align:left;vertical-align:top}
 thead th{font:700 12px/1.4 var(--mono);color:var(--dk);border-bottom:1px solid var(--green)}
@@ -112,7 +168,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 tfoot td{font-weight:600;border-top:1px solid var(--green);border-bottom:0}
 .scroll{overflow-x:auto}
 .more{margin-top:14px}
-.empty{padding:40px 0;color:var(--dk);text-align:center}
+.empty{padding:36px 0;color:var(--dk);text-align:center}
 .status{padding:70px 0;text-align:center;color:var(--dk)}
 .status b{display:block;color:var(--ink);font:700 26px var(--cond);margin-bottom:6px}
 .notes{background:var(--n1)}
@@ -123,13 +179,12 @@ tfoot td{font-weight:600;border-top:1px solid var(--green);border-bottom:0}
 footer{background:var(--dk);color:var(--n2)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;padding-block:22px;font:400 13px/1.5 var(--mono)}
 footer a{color:var(--cta)}
-.leaflet-interactive.reg{fill:var(--green);fill-opacity:.62;stroke:var(--dk);stroke-width:1}
-.leaflet-tooltip{font:14px/1.4 var(--sans);color:var(--ink)}
-.leaflet-container{font:inherit}
-.hidden{display:none!important}
-@media(max-width:900px){.filters{position:static}.mapgrid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:7.5em minmax(0,1fr) auto}#reset{margin-left:0}}
-@media(max-width:600px){table{font-size:13px}.filters label{max-width:none;flex-basis:140px}.kpi.lead{grid-column:1/-1}.fly{grid-template-columns:minmax(0,1fr) 6.5em minmax(0,1fr)}}
+.hidden,[hidden]{display:none!important}
+@media(max-width:980px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.filters{position:static}}
+@media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}.hd{flex-wrap:wrap}}
+@media(max-width:600px){table{font-size:13px}.kpi.lead{grid-column:1/-1}.fl-in{flex-wrap:wrap}.fl{flex-basis:100%}
+  .mapwrap{height:auto;min-height:0;border:0;background:none}.map{position:relative;height:380px;border:1px solid var(--n1)}.mover.bl{position:static;margin-top:10px}.mleg{width:100%;box-shadow:none}.mover.tr{top:8px;right:8px}}
 @media(prefers-reduced-motion:reduce){.dot{animation:none}.tip{transition:none}}
 </style>
 </head>
@@ -139,16 +194,18 @@ footer a{color:var(--cta)}
   <img class="logo-npa" src="assets/logos/npa-logo.png" width="360" height="120" alt="Norwegian People's Aid">
 </div>
 <header class="cover">
-  <div class="wrap">
-    <div class="covertext">
-      <span class="live"><i class="dot" aria-hidden="true"></i><span id="updated">Loading live data…</span></span>
-      <h1 id="headline">People reached by Conflict Preparedness and Protection sessions</h1>
-      <p class="ingress">Conflict Preparedness and Protection (CPP) sessions help civilians protect themselves and others during armed conflict. This page counts the participants of CPP and first aid sessions run by Norwegian People's Aid and its partners, and updates automatically.</p>
-    </div>
+  <div class="wrap covertext">
+    <span class="live"><i class="dot" aria-hidden="true"></i><span id="updated">Loading live data…</span></span>
+    <h1 id="headline">People reached by Conflict Preparedness and Protection sessions</h1>
+    <p class="ingress">Conflict Preparedness and Protection (CPP) sessions help civilians protect themselves and others during armed conflict. This page counts the participants of CPP and first aid sessions run by Norwegian People's Aid and its partners, and updates automatically.</p>
   </div>
 </header>
 
-<nav class="filters" aria-label="Filters"><div class="wrap" id="filters"></div></nav>
+<nav class="filters" aria-label="Filters">
+  <div class="wrap fl-in"><div id="fl" class="fl"></div><button id="reset" class="reset" type="button" hidden>Clear filters</button></div>
+  <div class="wrap"><div id="tags" class="tags"></div></div>
+</nav>
+<div id="pop" class="pop" role="dialog" hidden></div>
 
 <main id="main">
   <div class="wrap status" id="status"><b>Loading session data</b><span id="progress">Connecting…</span></div>
@@ -157,32 +214,46 @@ footer a{color:var(--cta)}
     <section class="wrap band" aria-label="Key figures" style="padding-bottom:0"><div class="kpis" id="kpis"></div></section>
 
     <section class="wrap band" aria-labelledby="h-map">
-      <div class="hd"><img src="assets/icons/pin.svg" alt=""><h2 id="h-map">Where sessions took place</h2></div>
-      <p class="sub">Each circle is a region, such as an oblast, a governorate or the Gaza Strip, sized by people reached. Select a country in the list to focus on it.</p>
+      <div class="hd"><img src="assets/icons/pin.svg" alt=""><h2 id="h-map">Where sessions took place</h2>
+        <div class="seg" id="mseg" role="group" aria-label="Map display"><button type="button" data-mode="circles">Circles</button><button type="button" data-mode="heat">Heatmap</button></div></div>
+      <p class="sub">Each circle is a region, such as an oblast, a governorate or the Gaza Strip, sized by people reached. Select a circle for details, or a country in the list to focus on it.</p>
       <div class="mapgrid">
-        <div><div id="map" role="img" aria-label="Map of people reached by region"></div><p class="mapnote" id="mapnote"></p></div>
+        <div>
+          <div class="mapwrap"><div id="map" class="map"><p class="msg">Loading the map…</p></div>
+            <div class="mover tr"><button type="button" class="mbtn" id="btn-basemap" aria-haspopup="dialog">Basemap</button><button type="button" class="mbtn" id="btn-fit">Fit to regions</button></div>
+            <div class="mover bl"><div class="mleg" id="mlegend"></div></div>
+          </div>
+          <p class="mapnote" id="mapnote"></p>
+        </div>
         <div><div class="rank" id="rank"></div></div>
       </div>
     </section>
 
-    <section class="wrap band" aria-labelledby="h-month">
-      <div class="hd"><img src="assets/icons/calendar.svg" alt=""><h2 id="h-month">People reached each month</h2></div>
-      <p class="sub" id="month-sub">Stacked by who was reached. The latest month is still being reported.</p>
-      <ul class="legend" id="month-legend"></ul>
-      <div class="fig" id="month-fig"><svg id="month-svg" aria-label="People reached per month"></svg><div class="tip" id="tip"></div></div>
+    <section class="wrap band" aria-labelledby="h-time">
+      <div class="hd"><img src="assets/icons/calendar.svg" alt=""><h2 id="h-time">People reached over time</h2>
+        <div class="seg" id="tseg" role="group" aria-label="Period"><button type="button" data-iv="year">Years</button><button type="button" data-iv="month">Months</button></div></div>
+      <p class="sub" id="time-sub"></p>
+      <div class="fig" id="time-fig"><svg id="time-svg" aria-label="People reached per period"></svg><div class="tip" id="time-tip"></div></div>
     </section>
 
-    <section class="wrap band cols" aria-label="Who was reached">
+    <section class="wrap band" aria-labelledby="h-mix" style="padding-top:0">
+      <div class="hd"><img src="assets/icons/two-humans.svg" alt=""><h2 id="h-mix">Who was reached over time</h2>
+        <div class="seg" id="xseg" role="group" aria-label="Period"><button type="button" data-iv="year">Years</button><button type="button" data-iv="month">Months</button></div></div>
+      <p class="sub">Each colour is one group of participants. Teachers and trainers are counted apart from other adults and children.</p>
+      <ul class="legend" id="mix-legend"></ul>
+      <div class="fig" id="mix-fig"><svg id="mix-svg" aria-label="People reached per period by group"></svg><div class="tip" id="mix-tip"></div></div>
+    </section>
+
+    <section class="wrap band cols" aria-label="Who was reached" style="padding-top:0">
       <div>
-        <div class="hd"><img src="assets/icons/two-humans.svg" alt=""><h2>Who was reached</h2></div>
-        <p class="sub">Participants by group. Teachers and trainers are counted apart from other adults and children.</p>
-        <div class="rows" id="types"></div>
+        <div class="hd"><img src="assets/icons/human.svg" alt=""><h2>Who was reached</h2></div>
+        <p class="sub">Each group split into women and men, or girls and boys, where the reports record it.</p>
+        <div class="grp" id="groups"></div>
       </div>
       <div>
-        <div class="hd"><img src="assets/icons/human.svg" alt=""><h2>Women, men, girls and boys</h2></div>
-        <p class="sub" id="sex-sub"></p>
-        <div class="split" id="split"></div>
-        <div class="fly" id="fly"></div>
+        <div class="hd"><img src="assets/icons/two-humans.svg" alt=""><h2>Share of people reached</h2></div>
+        <p class="sub" id="share-sub"></p>
+        <div id="share"></div>
       </div>
     </section>
 
@@ -196,7 +267,7 @@ footer a{color:var(--cta)}
         <div class="hd"><img src="assets/icons/document.svg" alt=""><h2>Projects and donors</h2></div>
         <p class="sub">Largest projects first.</p>
         <div class="scroll"><table id="projects"></table></div>
-        <button class="more cta hidden" id="more" type="button"></button>
+        <button class="btn more cta hidden" id="more" type="button"></button>
       </div>
     </section>
 
@@ -229,11 +300,11 @@ footer a{color:var(--cta)}
     </div>
   </div>
 </section>
-<footer><div class="wrap"><span>CPP Global / Norwegian People's Aid</span><span><a href="https://www.npaid.org">npaid.org</a> · Basemap © Esri and its data providers</span></div></footer>
+<footer><div class="wrap"><span>CPP Global / Norwegian People's Aid</span><span><a href="https://www.npaid.org">npaid.org</a> · Map: Esri and its data providers</span></div></footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
+'use strict';
 const CFG = {
   service: "https://services1.arcgis.com/9pLtiug18wgR3gBR/arcgis/rest/services/CPP_Global_Public_Summary/FeatureServer/0",
   refreshMinutes: 15,
@@ -251,22 +322,45 @@ const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const $ = id => document.getElementById(id);
 const NR = "Not recorded";
+const K = {green: "#01ab4d", dk: "#045835", ink: "#033520", n1: "#e6e9e1", blue: "#1c6682", lblue: "#9ec9ec", orange: "#ffa629",
+           yellow: "#ffcd29", gray: "#333333", coral: "#ff665b", salmon: "#f9b4a0"};
+
+// one colour per group of participants, used in every chart
+const SERIES = [
+  {k: "girls", label: "Girls", color: K.orange, f: ["Girls"]},
+  {k: "boys", label: "Boys", color: K.yellow, f: ["Boys"]},
+  {k: "women", label: "Women", color: K.green, f: ["Women"]},
+  {k: "men", label: "Men", color: K.dk, f: ["Men"]},
+  {k: "tw", label: "Female teachers", color: K.coral, f: ["Teachers_Women"]},
+  {k: "tm", label: "Male teachers", color: K.salmon, f: ["Teachers_Men"]},
+  {k: "rw", label: "Female trainers", color: K.blue, f: ["Trainers_Women", "Trainers_Girls"]},
+  {k: "rm", label: "Male trainers", color: K.lblue, f: ["Trainers_Men", "Trainers_Boys"]},
+  {k: "sexnr", label: "Sex not recorded", color: K.n1},
+  {k: "grpnr", label: "Group not recorded", color: K.gray}
+];
+const SER = Object.fromEntries(SERIES.map(s => [s.k, s]));
+const GROUPS = [{label: "Children", field: "Children", parts: ["girls", "boys"]}, {label: "Adults", field: "Adults", parts: ["women", "men"]},
+                {label: "Teachers", field: "Teachers", parts: ["tw", "tm"]}, {label: "Trainers", field: "Trainers", parts: ["rw", "rm"]}];
+const FEMALE = ["girls", "women", "tw", "rw"], MALE = ["boys", "men", "tm", "rm"];
 
 const FILTERS = [
-  {k: "year", label: "Year", all: "All years", get: r => r.Year == null ? "" : String(r.Year), sort: (a, b) => b - a},
-  {k: "country", label: "Country", all: "All countries", wide: 1, get: r => r.Country || ""},
-  {k: "nature", label: "Session type", all: "All types", get: r => r.Project_Nature || "", name: v => ({CPP: "CPP", FIRST_AID: "First aid"}[v] || v)},
-  {k: "impl", label: "Implementation", all: "All", get: r => r.Implementation || "NONE",
-   name: v => ({DIRECT: "Direct (NPA)", PARTNER: "Through partners", NONE: NR}[v] || v)},
-  {k: "partner", label: "Partner", all: "All partners", get: r => r.Implementing_Partner || NR},
-  {k: "donor", label: "Donor", all: "All donors", get: r => r.Donor || NR},
-  {k: "project", label: "Project", all: "All projects", wide: 1, get: r => r.Project || NR}
+  {k: "year", label: "Year", get: r => r.Year == null ? NR : String(r.Year), sort: (a, b) => b - a},
+  {k: "month", label: "Month", get: r => r.Month == null ? NR : String(r.Month), name: v => MONTH[v - 1] || v, sort: (a, b) => a - b},
+  {k: "country", label: "Country", get: r => r.Country || NR},
+  {k: "nature", label: "Session type", get: r => r.Project_Nature || NR, name: v => ({CPP: "CPP", FIRST_AID: "First aid"}[v] || v)},
+  {k: "impl", label: "Implementation", get: r => r.Implementation || "NONE", name: v => ({DIRECT: "Direct (NPA)", PARTNER: "Through partners", NONE: NR}[v] || v)},
+  {k: "partner", label: "Partner", get: r => r.Implementing_Partner || NR},
+  {k: "donor", label: "Donor", get: r => r.Donor || NR},
+  {k: "project", label: "Project", get: r => r.Project || NR}
 ];
-const state = Object.fromEntries(FILTERS.map(f => [f.k, ""]));
-try { const q = new URLSearchParams(location.search); for (const f of FILTERS) if (q.get(f.k)) state[f.k] = q.get(f.k); } catch (e) {}
+const FBY = Object.fromEntries(FILTERS.map(f => [f.k, f]));
+const nameOf = (f, v) => f.name ? f.name(v) : v;
+const state = Object.fromEntries(FILTERS.map(f => [f.k, new Set()]));
+try { const q = new URLSearchParams(location.search); for (const f of FILTERS) if (q.get(f.k)) for (const v of q.get(f.k).split("|")) if (v) state[f.k].add(v); } catch (e) {}
+const ui = {timeIv: "year", mixIv: "month", showAll: false, pop: null};
 
-let ROWS = [], map, layer, lastFit = "", showAll = false, timer;
-const matches = (r, except) => FILTERS.every(f => f.k === except || !state[f.k] || f.get(r) === state[f.k]);
+let ROWS = [], F = [];
+const matches = (r, except) => FILTERS.every(f => f.k === except || !state[f.k].size || state[f.k].has(f.get(r)));
 const sum = (rows, k) => rows.reduce((s, r) => s + (r[k] || 0), 0);
 function group(rows, keyFn) {
   const m = new Map();
@@ -276,6 +370,20 @@ function group(rows, keyFn) {
     g.rows.push(r); g.Total += r.Total || 0; g.Sessions += r.Sessions || 0;
   }
   return [...m.values()];
+}
+function split(rows) {
+  const o = Object.fromEntries(SERIES.map(s => [s.k, 0])), g = Object.fromEntries(GROUPS.map(x => [x.label, 0]));
+  let total = 0;
+  for (const r of rows) {
+    const t = r.Total || 0; total += t;
+    let sexKnown = 0, grpKnown = 0;
+    for (const s of SERIES) if (s.f) { const v = s.f.reduce((a, f) => a + (r[f] || 0), 0); o[s.k] += v; sexKnown += v; }
+    for (const x of GROUPS) { const v = r[x.field] || 0; g[x.label] += v; grpKnown += v; }
+    o.sexnr += Math.max(0, grpKnown - sexKnown);
+    o.grpnr += Math.max(0, t - Math.max(grpKnown, sexKnown));
+  }
+  o.total = total; o.groups = g;
+  return o;
 }
 
 // ---------- data ----------
@@ -290,7 +398,7 @@ async function load() {
     if (j.error) throw new Error(j.error.message || "the data service returned an error");
     const feats = j.features || [];
     for (const f of feats) rows.push(f.attributes);
-    if (!ROWS.length) $("progress").textContent = `${fmt(rows.length)} rows received`;
+    if (!ROWS.length && $("progress")) $("progress").textContent = `${fmt(rows.length)} rows received`;
     if (!j.exceededTransferLimit || !feats.length) break;
     offset += feats.length;
   }
@@ -299,60 +407,96 @@ async function load() {
 async function refresh() {
   try {
     const rows = await load();
+    const first = !ROWS.length;
     ROWS = rows;
     $("status").classList.add("hidden"); $("content").classList.remove("hidden");
     const last = Math.max(0, ...rows.map(r => r.Row_Updated || 0));
     $("updated").textContent = last ? "Data updated " + new Date(last).toLocaleString("en-GB", {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"}) : "Live data";
     update();
+    if (first) initMap();
   } catch (e) {
     if (ROWS.length) { $("updated").textContent = "Could not refresh just now; showing the last data loaded"; return; }
-    $("status").innerHTML = `<b>The data could not be loaded</b><span></span><p><button type="button" class="cta" id="retry">Try again</button></p>`;
+    $("status").innerHTML = `<b>The data could not be loaded</b><span></span><p><button type="button" class="btn cta" id="retry">Try again</button></p>`;
     $("status").querySelector("span").textContent = "Reason: " + e.message + ".";
     $("retry").onclick = () => { $("status").innerHTML = '<b>Loading session data</b><span id="progress">Connecting…</span>'; refresh(); };
   }
 }
 
 // ---------- filters ----------
+function chipText(f) {
+  const s = state[f.k];
+  if (!s.size) return "All";
+  if (s.size === 1) return nameOf(f, [...s][0]);
+  return `${s.size} selected`;
+}
 function renderFilters() {
-  $("filters").innerHTML = FILTERS.map(f => {
-    const vals = [...new Set(ROWS.filter(r => matches(r, f.k)).map(f.get))].filter(v => v !== "");
-    if (state[f.k] && !vals.includes(state[f.k])) vals.push(state[f.k]);
-    vals.sort(f.sort || ((a, b) => (f.name ? f.name(a) : a).localeCompare(f.name ? f.name(b) : b)));
-    const opts = vals.map(v => `<option value="${esc(v)}"${v === state[f.k] ? " selected" : ""}>${esc(f.name ? f.name(v) : v)}</option>`).join("");
-    return `<label${f.wide ? ' class="wide"' : ""}>${esc(f.label)}<select id="f-${f.k}" data-k="${f.k}"${state[f.k] ? ' class="on"' : ""}><option value="">${esc(f.all)}</option>${opts}</select></label>`;
-  }).join("") + `<button type="button" id="reset"${FILTERS.some(f => state[f.k]) ? "" : " disabled"}>Clear filters</button>`;
-  for (const s of $("filters").querySelectorAll("select")) s.onchange = () => { state[s.dataset.k] = s.value; update(); };
-  $("reset").onclick = () => { for (const f of FILTERS) state[f.k] = ""; update(); };
+  $("fl").innerHTML = FILTERS.map(f => `<button type="button" class="chip${state[f.k].size ? " on" : ""}" data-pop="${f.k}" aria-haspopup="dialog"><span class="cl">${esc(f.label)}</span><span class="cv">${esc(chipText(f))}</span></button>`).join("");
+  const n = FILTERS.reduce((a, f) => a + (state[f.k].size ? 1 : 0), 0);
+  $("reset").hidden = !n;
+  $("tags").innerHTML = FILTERS.flatMap(f => [...state[f.k]].sort(f.sort || ((a, b) => nameOf(f, a).localeCompare(nameOf(f, b))))
+    .map(v => `<button type="button" class="tag" data-rmf="${f.k}" data-rmv="${esc(v)}" aria-label="Remove filter ${esc(f.label)}: ${esc(nameOf(f, v))}">${esc(f.label)}: ${esc(nameOf(f, v))}<span aria-hidden="true">×</span></button>`)).join("");
 }
 function saveUrl() {
   try {
-    const q = new URLSearchParams(); for (const f of FILTERS) if (state[f.k]) q.set(f.k, state[f.k]);
+    const q = new URLSearchParams(); for (const f of FILTERS) if (state[f.k].size) q.set(f.k, [...state[f.k]].join("|"));
     history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
   } catch (e) {}
 }
-
-// ---------- render ----------
-function update() {
-  renderFilters(); saveUrl();
-  const F = ROWS.filter(r => matches(r));
-  const total = sum(F, "Total");
-  renderHeadline(F, total);
-  renderKpis(F, total);
-  renderMap(F); renderRank(F);
-  renderMonths(F);
-  renderTypes(F, total); renderSex(F, total);
-  renderPartners(F); renderProjects(F); renderYears(F);
+function placePop(btn) {
+  const pop = $("pop"), b = btn.getBoundingClientRect();
+  pop.style.maxHeight = ""; pop.hidden = false;
+  const w = pop.offsetWidth, h = pop.offsetHeight, below = innerHeight - b.bottom - 14, above = b.top - 14;
+  let top;
+  if (h <= below) top = b.bottom + 6;
+  else if (h <= above) top = b.top - 6 - h;
+  else if (below >= above) { pop.style.maxHeight = below + "px"; top = b.bottom + 6; }
+  else { pop.style.maxHeight = above + "px"; top = b.top - 6 - pop.offsetHeight; }
+  pop.style.top = Math.max(8, top) + "px"; pop.style.left = Math.max(12, Math.min(b.left, innerWidth - w - 12)) + "px";
 }
-function renderHeadline(F, total) {
+function closePop() { $("pop").hidden = true; ui.pop = null; }
+function openFilterPop(k, btn) {
+  const f = FBY[k], set = state[k], people = new Map();
+  for (const r of ROWS) if (matches(r, k)) { const v = f.get(r); people.set(v, (people.get(v) || 0) + (r.Total || 0)); }
+  for (const v of set) if (!people.has(v)) people.set(v, 0);
+  const items = [...people.keys()].sort(f.sort || ((a, b) => nameOf(f, a).localeCompare(nameOf(f, b))));
+  $("pop").innerHTML = `<div class="pop-h">${esc(f.label)}${items.length > 8 ? '<input id="pop-q" type="search" placeholder="Search" aria-label="Search values">' : ""}</div>
+    <ul class="pop-l">${items.map(v => `<li><label><input type="checkbox" name="pv" value="${esc(v)}"${set.has(v) ? " checked" : ""}><span>${esc(nameOf(f, v))}</span><em>${fmt(people.get(v))}</em></label></li>`).join("") || '<li class="empty">No values</li>'}</ul>
+    <div class="pop-f"><button type="button" class="btn" data-clear>Clear</button><button type="button" class="btn cta" data-done>Done</button></div>`;
+  ui.pop = k; placePop(btn);
+  $("pop").querySelector("input")?.focus();
+}
+
+// ---------- page ----------
+function update() {
+  F = ROWS.filter(r => matches(r));
+  const total = sum(F, "Total"), sp = split(F);
+  renderFilters(); saveUrl();
+  renderHeadline(total); renderKpis(total);
+  drawMap(); renderRank();
+  renderTime(); renderMix(); renderGroups(sp); renderShare(sp);
+  renderPartners(); renderProjects(); renderYears();
+}
+function listText(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+function runText(nums, name) {
+  const a = [...nums].map(Number).sort((x, y) => x - y);
+  const contiguous = a.length > 2 && a.every((v, i) => !i || v === a[i - 1] + 1);
+  return contiguous ? `${name(a[0])}–${name(a[a.length - 1])}` : listText(a.map(name));
+}
+function renderHeadline(total) {
   if (!F.length) { $("headline").textContent = "No sessions match these filters"; return; }
   const countries = new Set(F.map(r => r.Country)).size;
-  const first = F.reduce((m, r) => Math.min(m, r.Year * 12 + r.Month - 1), Infinity);
-  const where = state.country ? ` in ${state.country}` : ` in ${countries} ${countries === 1 ? "country" : "countries"}`;
-  const when = state.year ? ` in ${state.year}` : ` since ${MONTH[first % 12]} ${Math.floor(first / 12)}`;
+  const where = state.country.size === 1 ? ` in ${[...state.country][0]}` : ` in ${countries} ${countries === 1 ? "country" : "countries"}`;
+  const ys = [...state.year].filter(v => v !== NR), ms = [...state.month].filter(v => v !== NR);
+  const yt = ys.length ? runText(ys, String) : "", mt = ms.length ? runText(ms, m => MONTH[m - 1]) : "";
+  let when;
+  if (mt && yt) when = ` in ${mt} ${yt}`;
+  else if (mt) when = ` in ${mt}, all years`;
+  else if (yt) when = ` in ${yt}`;
+  else { const first = F.reduce((m, r) => Math.min(m, r.Year * 12 + r.Month - 1), Infinity); when = ` since ${MONTH[first % 12]} ${Math.floor(first / 12)}`; }
   $("headline").textContent = `${fmt(total)} people reached${where}${when}`;
 }
-function renderKpis(F, total) {
-  const now = new Date(), cur = F.filter(r => r.Year === now.getFullYear() && r.Month === now.getMonth() + 1);
+function renderKpis(total) {
+  const now = new Date(), cy = String(now.getFullYear()), cm = String(now.getMonth() + 1);
   const pwd = sum(F, "PwD");
   const k = [
     ["lead", fmt(total), "people reached"],
@@ -362,152 +506,320 @@ function renderKpis(F, total) {
     ["", fmt(sum(F, "Teachers") + sum(F, "Trainers")), "teachers and trainers"],
     ["", fmt(pwd), `people with disabilities (${pct(pwd, total)})`]
   ];
-  if (!state.year || state.year === String(now.getFullYear())) k.push(["", fmt(sum(cur, "Total")), `${MONTH[now.getMonth()]} so far`]);
+  if ((!state.year.size || state.year.has(cy)) && (!state.month.size || state.month.has(cm)))
+    k.push(["", fmt(sum(F.filter(r => String(r.Year) === cy && String(r.Month) === cm), "Total")), `${MONTH[now.getMonth()]} so far`]);
   $("kpis").innerHTML = k.map(([c, v, l]) => `<div class="kpi ${c}">${c ? '<img src="assets/icons/two-humans.svg" alt="">' : ""}<b>${v}</b><span>${esc(l)}</span></div>`).join("");
 }
-function tiles(dark) {
-  const base = dark ? "Canvas/World_Dark_Gray_Base" : "Canvas/World_Light_Gray_Base";
-  const ref = dark ? "Canvas/World_Dark_Gray_Reference" : "Canvas/World_Light_Gray_Reference";
-  const u = s => `https://server.arcgisonline.com/ArcGIS/rest/services/${s}/MapServer/tile/{z}/{y}/{x}`;
-  return [L.tileLayer(u(base), {maxZoom: 16, attribution: "Esri, HERE, Garmin, © OpenStreetMap contributors, and the GIS user community"}),
-          L.tileLayer(u(ref), {maxZoom: 16, pane: "labels"})];
-}
-function renderMap(F) {
-  if (!window.L) { $("map").textContent = "The map could not be loaded."; return; }
-  if (!map) {
-    map = L.map("map", {worldCopyJump: true, scrollWheelZoom: false, minZoom: 2}).setView([25, 40], 3);
-    const lp = map.createPane("labels"); lp.style.zIndex = 350; lp.style.pointerEvents = "none";
-    tiles(false).forEach(x => x.addTo(map));
-    layer = L.layerGroup().addTo(map);
-  }
-  layer.clearLayers();
-  const regions = group(F.filter(r => r.Location_Level === "ADM1" && r.Map_Lon != null && r.Map_Lat != null), r => r.Country_ISO3 + "|" + r.Admin1_Pcode);
-  const max = Math.max(1, ...regions.map(g => g.Total));
-  regions.sort((a, b) => b.Total - a.Total);
-  for (const g of regions) {
-    if (!g.Total) continue;
-    const r0 = g.rows[0];
-    L.circleMarker([r0.Map_Lat, r0.Map_Lon], {radius: 5 + 28 * Math.sqrt(g.Total / max), className: "reg", weight: 1})
-      .bindTooltip(`<b>${esc(r0.Admin1_Name || r0.Admin1_Pcode)}</b>, ${esc(r0.Country)}<br>${fmt(g.Total)} people · ${fmt(g.Sessions)} sessions`, {direction: "top"})
-      .addTo(layer);
-  }
-  const key = regions.map(g => g.key).sort().join(",");
-  if (key !== lastFit) {
-    lastFit = key;
-    if (regions.length) map.fitBounds(L.latLngBounds(regions.map(g => [g.rows[0].Map_Lat, g.rows[0].Map_Lon])).pad(0.25), {maxZoom: 7});
-  }
-  setTimeout(() => map.invalidateSize(), 0);
-  const unplaced = sum(F.filter(r => r.Location_Level !== "ADM1"), "Total");
-  $("mapnote").textContent = unplaced ? `${fmt(unplaced)} people from sessions without a known region are included in the totals but not shown on the map.` : "";
-}
-function renderRank(F) {
-  const g = group(F, r => r.Country).sort((a, b) => b.Total - a.Total), max = Math.max(1, ...g.map(x => x.Total));
-  $("rank").innerHTML = g.length ? g.map(x => `<button type="button" data-c="${esc(x.key)}" class="${state.country === x.key ? "on" : ""}" aria-pressed="${state.country === x.key}">
-      <span class="n">${esc(x.key)}</span><span class="v">${fmt(x.Total)}</span><span class="bar"><i style="width:${(100 * x.Total / max).toFixed(1)}%"></i></span></button>`).join("")
+function renderRank() {
+  const g = group(ROWS.filter(r => matches(r, "country")), r => r.Country || NR).sort((a, b) => b.Total - a.Total), max = Math.max(1, ...g.map(x => x.Total));
+  $("rank").innerHTML = g.length ? g.map(x => { const on = state.country.has(x.key);
+    return `<button type="button" data-c="${esc(x.key)}" class="${on ? "on" : ""}" aria-pressed="${on}"><span class="n">${esc(x.key)}</span><span class="v">${fmt(x.Total)}</span><span class="bar"><i style="width:${(100 * x.Total / max).toFixed(1)}%"></i></span></button>`; }).join("")
     : `<p class="empty">No sessions match these filters.</p>`;
-  for (const b of $("rank").querySelectorAll("button")) b.onclick = () => { state.country = state.country === b.dataset.c ? "" : b.dataset.c; update(); };
 }
-const TYPES = [["Children", "Children", "--c1"], ["Adults", "Adults", "--c2"], ["Teachers", "Teachers", "--c3"], ["Trainers", "Trainers", "--c4"]];
-function breakdown(rows) {
-  const v = TYPES.map(([k]) => sum(rows, k)), t = sum(rows, "Total");
-  return [...v, Math.max(0, t - v.reduce((a, b) => a + b, 0))];
+
+// ---------- charts ----------
+function periods(rows, iv) {
+  const key = iv === "year" ? r => r.Year : r => r.Year * 12 + r.Month - 1;
+  const by = new Map(group(rows.filter(r => r.Year != null && (iv === "year" || r.Month != null)), key).map(g => [g.key, g]));
+  if (!by.size) return [];
+  const ks = [...by.keys()], lo = Math.min(...ks), hi = Math.max(...ks), out = [];
+  for (let k = lo; k <= hi; k++) {
+    const g = by.get(k), title = iv === "year" ? String(k) : `${MONTH[k % 12]} ${Math.floor(k / 12)}`;
+    out.push({key: k, title, rows: g ? g.rows : [], total: g ? g.Total : 0});
+  }
+  return out;
 }
-function renderMonths(F) {
-  const svg = $("month-svg"), tip = $("tip");
-  $("month-legend").innerHTML = [...TYPES.map(([, l, c]) => [l, c]), ["Not specified", "--c5"]]
-    .map(([l, c]) => `<li><i style="background:var(${c})"></i>${l}</li>`).join("");
-  const by = new Map(group(F, r => r.Year * 12 + r.Month - 1).map(g => [g.key, g]));
-  const keys = [...by.keys()];
-  if (!keys.length) { svg.innerHTML = ""; svg.dataset.empty = "1"; tip.style.opacity = 0; return; }
-  const lo = Math.min(...keys), hi = Math.max(...keys), months = [];
-  for (let m = lo; m <= hi; m++) months.push({m, v: by.has(m) ? breakdown(by.get(m).rows) : [0, 0, 0, 0, 0], t: by.get(m)?.Total || 0});
-  const now = new Date(), curKey = now.getFullYear() * 12 + now.getMonth();
+function curKey(iv) { const n = new Date(); return iv === "year" ? n.getFullYear() : n.getFullYear() * 12 + n.getMonth(); }
+function barChart(svg, tip, P, iv, series) {
+  if (!P.length) { svg.innerHTML = ""; svg.parentElement.dataset.empty = "1"; tip.style.opacity = 0; return; }
+  delete svg.parentElement.dataset.empty;
+  const now = curKey(iv);
   const draw = () => {
-    const W = svg.clientWidth, H = svg.clientHeight, narrow = W < 520;
-    const pl = narrow ? 34 : 48, pr = 6, pt = 10, pb = 28, iw = W - pl - pr, ih = H - pt - pb;
-    const maxT = Math.max(1, ...months.map(x => x.t));
+    const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+    const narrow = W < 520, labels = iv === "year";
+    const pl = narrow ? 36 : 50, pr = 6, pt = labels ? 26 : 10, pb = 28, iw = W - pl - pr, ih = H - pt - pb;
+    const maxT = Math.max(1, ...P.map(x => x.total));
     const step = 10 ** Math.floor(Math.log10(maxT)), nice = [1, 2, 2.5, 5, 10].map(s => s * step).find(s => maxT / s <= 4) || step * 10;
-    const top = Math.ceil(maxT / nice) * nice, y = v => pt + ih - ih * v / top, bw = iw / months.length;
+    const top = Math.ceil(maxT / nice) * nice, y = v => pt + ih - ih * v / top, bw = iw / P.length;
+    const bar = Math.max(1, Math.min(bw * (labels ? .62 : .76), labels ? 90 : 40));
     let s = "";
-    for (let v = 0; v <= top + 1e-9; v += nice) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--line)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" style="fill:var(--muted)">${short(v)}</text>`;
-    const cols = ["--c1", "--c2", "--c3", "--c4", "--c5"];
-    months.forEach((x, i) => {
-      let acc = 0; const bx = pl + i * bw + bw * 0.12, w = Math.max(1, bw * 0.76), partial = x.m === curKey;
-      x.v.forEach((v, j) => { if (!v) return; const y0 = y(acc), y1 = y(acc + v); acc += v;
-        s += `<rect x="${bx.toFixed(2)}" y="${y1.toFixed(2)}" width="${w.toFixed(2)}" height="${Math.max(0, y0 - y1).toFixed(2)}" style="fill:var(${cols[j]})"${partial ? ' opacity=".45"' : ""}/>`; });
-      const mm = x.m % 12, yr = Math.floor(x.m / 12);
-      const label = months.length <= 18 ? (narrow && months.length > 9 && i % 2 ? "" : MON[mm] + (mm === 0 || i === 0 ? " " + String(yr).slice(2) : ""))
-        : (mm === 0 || i === 0) && !(i === 0 && mm > 9 && months.length > 3) ? String(yr) : "";
-      if (label) s += `<text x="${(pl + i * bw + bw / 2).toFixed(2)}" y="${H - 8}" text-anchor="middle" font-size="12" style="fill:var(--muted)">${label}</text>`;
+    for (let v = 0; v <= top + 1e-9; v += nice) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" style="stroke:${v ? "#e6e9e1" : "#045835"}"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" style="fill:#045835">${short(v)}</text>`;
+    P.forEach((x, i) => {
+      const bx = pl + i * bw + (bw - bar) / 2, partial = x.key === now, op = partial ? ' opacity=".5"' : "";
+      if (series) {
+        let acc = 0; const sp = split(x.rows);
+        for (const se of series) { const v = sp[se.k]; if (!v) continue; const y0 = y(acc), y1 = y(acc + v); acc += v;
+          s += `<rect x="${bx.toFixed(2)}" y="${y1.toFixed(2)}" width="${bar.toFixed(2)}" height="${Math.max(0, y0 - y1).toFixed(2)}" style="fill:${se.color}"${op}/>`; }
+      } else if (x.total) {
+        s += `<rect x="${bx.toFixed(2)}" y="${y(x.total).toFixed(2)}" width="${bar.toFixed(2)}" height="${(y(0) - y(x.total)).toFixed(2)}" style="fill:#01ab4d"${op}/>`;
+      }
+      if (labels && x.total) s += `<text x="${(bx + bar / 2).toFixed(2)}" y="${(y(x.total) - 7).toFixed(2)}" text-anchor="middle" font-size="${narrow ? 10 : 12}" style="fill:#033520">${bar < 52 ? short(x.total) : fmt(x.total)}</text>`;
+      let lab = "";
+      if (iv === "year") lab = narrow && P.length > 6 && i % 2 ? "" : String(x.key);
+      else { const mm = x.key % 12, yr = Math.floor(x.key / 12);
+        lab = P.length <= 18 ? (narrow && P.length > 9 && i % 2 ? "" : MON[mm] + (mm === 0 || i === 0 ? " " + String(yr).slice(2) : ""))
+          : (mm === 0 || i === 0) && !(i === 0 && mm > 9 && P.length > 3) ? String(yr) : ""; }
+      if (lab) s += `<text x="${(pl + i * bw + bw / 2).toFixed(2)}" y="${H - 8}" text-anchor="middle" font-size="11" style="fill:#045835">${lab}</text>`;
     });
-    s += `<rect x="${pl}" y="${pt}" width="${iw}" height="${ih}" fill="transparent" id="hit"/>`;
+    s += `<rect x="${pl}" y="0" width="${iw}" height="${pt + ih}" fill="transparent" class="hit"/>`;
     svg.innerHTML = s;
-    const hit = svg.querySelector("#hit");
+    const hit = svg.querySelector(".hit");
     hit.onpointermove = e => {
-      const r = svg.getBoundingClientRect(), i = Math.min(months.length - 1, Math.max(0, Math.floor((e.clientX - r.left - pl) / bw))), x = months[i];
-      const names = [...TYPES.map(t => t[1]), "Not specified"];
-      tip.innerHTML = `<b>${MONTH[x.m % 12]} ${Math.floor(x.m / 12)}${x.m === curKey ? " (so far)" : ""}</b><br>${fmt(x.t)} people` +
-        x.v.map((v, j) => v ? `<br>${names[j]}: ${fmt(v)}` : "").join("");
-      tip.style.opacity = 1;
+      const r = svg.getBoundingClientRect(), i = Math.min(P.length - 1, Math.max(0, Math.floor((e.clientX - r.left - pl) / bw))), x = P[i];
+      let html = `<b>${esc(x.title)}${x.key === now ? " (so far)" : ""}</b><br>${fmt(x.total)} people`;
+      if (series) { const sp = split(x.rows); html += series.filter(se => sp[se.k]).map(se => `<br><i style="background:${se.color}"></i>${esc(se.label)}: ${fmt(sp[se.k])}`).join(""); }
+      else html += ` · ${fmt(sum(x.rows, "Sessions"))} sessions`;
+      tip.innerHTML = html; tip.style.opacity = 1;
       const tx = e.clientX - r.left, tw = tip.offsetWidth;
-      tip.style.left = Math.min(W - tw, Math.max(0, tx - tw / 2)) + "px"; tip.style.top = Math.max(0, y(x.t) - tip.offsetHeight - 10) + "px";
+      tip.style.left = Math.min(W - tw, Math.max(0, tx - tw / 2)) + "px"; tip.style.top = Math.max(0, y(x.total) - tip.offsetHeight - 12) + "px";
     };
     hit.onpointerleave = () => { tip.style.opacity = 0; };
   };
   if (!svg._ro) { svg._ro = new ResizeObserver(() => svg._draw && svg._draw()); svg._ro.observe(svg); }
   svg._draw = draw; draw();
-  $("month-sub").textContent = state.year ? `Stacked by who was reached, ${state.year}.` : "Stacked by who was reached. The latest month is still being reported.";
 }
-function renderTypes(F, total) {
-  const v = breakdown(F), names = [...TYPES.map(t => t[1]), "Not specified"], cols = ["--c1", "--c2", "--c3", "--c4", "--c5"];
-  $("types").innerHTML = total ? v.map((x, i) => (i === 4 && !x) ? "" : `<div class="row"><span>${names[i]}</span><span class="bar"><i style="width:${(100 * x / total).toFixed(1)}%;background:var(${cols[i]})"></i></span><span class="v">${fmt(x)}<small>${pct(x, total)}</small></span></div>`).join("")
-    : `<p class="empty">No sessions match these filters.</p>`;
+function setSeg(id, v, attr) { for (const b of $(id).children) b.setAttribute("aria-pressed", String(b.dataset[attr] === v)); }
+function renderTime() {
+  setSeg("tseg", ui.timeIv, "iv");
+  const P = periods(F, ui.timeIv);
+  $("time-sub").textContent = ui.timeIv === "year" ? "Total people reached each year. The current year is shown lighter until it ends." : "Total people reached each month. The current month is shown lighter while reports come in.";
+  barChart($("time-svg"), $("time-tip"), P, ui.timeIv, null);
 }
-function renderSex(F, total) {
-  const G = [["Children", "Girls", "Boys"], ["Adults", "Women", "Men"], ["Teachers", "Teachers_Women", "Teachers_Men"],
-             ["Trainers 18+", "Trainers_Women", "Trainers_Men"], ["Student trainers", "Trainers_Girls", "Trainers_Boys"]];
-  const rows = G.map(([l, f, m]) => [l, sum(F, f), sum(F, m)]).filter(r => r[1] || r[2]);
-  const fem = rows.reduce((s, r) => s + r[1], 0), mal = rows.reduce((s, r) => s + r[2], 0), known = fem + mal;
-  const max = Math.max(1, ...rows.flatMap(r => [r[1], r[2]]));
-  $("sex-sub").textContent = known ? `Female ${pct(fem, known)} · Male ${pct(mal, known)}` + (total > known ? `. ${fmt(total - known)} people (${pct(total - known, total)}) were not recorded by sex.` : ".") : "No breakdown by sex for these sessions.";
-  $("split").innerHTML = known ? `<i style="width:${100 * fem / known}%"></i><i style="width:${100 * mal / known}%"></i>` : "";
-  $("fly").innerHTML = rows.length ? `<span class="h" style="text-align:right">Female</span><span></span><span class="h">Male</span>` + rows.map(([l, f, m]) =>
-    `<span class="f"><i style="width:${(70 * f / max).toFixed(1)}%"></i>${fmt(f)}</span><span class="l">${esc(l)}</span><span class="m"><i style="width:${(70 * m / max).toFixed(1)}%"></i>${fmt(m)}</span>`).join("") : "";
+function renderMix() {
+  setSeg("xseg", ui.mixIv, "iv");
+  const sp = split(F), used = SERIES.filter(s => sp[s.k]);
+  $("mix-legend").innerHTML = used.map(s => `<li><i style="background:${s.color}"></i>${esc(s.label)}</li>`).join("");
+  barChart($("mix-svg"), $("mix-tip"), periods(F, ui.mixIv), ui.mixIv, used);
 }
+function renderGroups(sp) {
+  const total = sp.total;
+  if (!total) { $("groups").innerHTML = `<p class="empty">No sessions match these filters.</p>`; return; }
+  const rows = GROUPS.map(g => {
+    const gt = sp.groups[g.label], parts = g.parts.map(k => [SER[k], sp[k]]), known = parts.reduce((a, [, v]) => a + v, 0);
+    const size = Math.max(gt, known), rest = Math.max(0, gt - known);
+    if (!size) return "";
+    const seg = parts.filter(([, v]) => v).map(([se, v]) => `<i style="width:${(100 * v / total).toFixed(2)}%;background:${se.color}" title="${esc(se.label)}: ${fmt(v)}"></i>`).join("")
+      + (rest ? `<i style="width:${(100 * rest / total).toFixed(2)}%;background:${SER.sexnr.color}" title="Sex not recorded: ${fmt(rest)}"></i>` : "");
+    const key = parts.map(([se, v]) => `<span><i style="background:${se.color}"></i>${esc(se.label)} <em>${fmt(v)}</em></span>`).join("")
+      + (rest ? `<span><i style="background:${SER.sexnr.color}"></i>Sex not recorded <em>${fmt(rest)}</em></span>` : "");
+    return `<div><div class="g-h"><b>${g.label}</b><span>${fmt(size)}<small>${pct(size, total)}</small></span></div><div class="g-bar">${seg}</div><div class="g-k">${key}</div></div>`;
+  }).join("");
+  const nr = sp.grpnr ? `<div><div class="g-h"><b>Group not recorded</b><span>${fmt(sp.grpnr)}<small>${pct(sp.grpnr, total)}</small></span></div><div class="g-bar"><i style="width:${(100 * sp.grpnr / total).toFixed(2)}%;background:${SER.grpnr.color}"></i></div></div>` : "";
+  $("groups").innerHTML = rows + nr;
+}
+function renderShare(sp) {
+  const total = sp.total, fem = FEMALE.reduce((a, k) => a + sp[k], 0), mal = MALE.reduce((a, k) => a + sp[k], 0), known = fem + mal;
+  $("share-sub").textContent = total ? `Female ${pct(fem, known)} and male ${pct(mal, known)} of the ${fmt(known)} people recorded by sex.` : "";
+  if (!total) { $("share").innerHTML = `<p class="empty">No sessions match these filters.</p>`; return; }
+  const sl = SERIES.map(s => [s, sp[s.k]]).filter(([, v]) => v), tot = sl.reduce((a, [, v]) => a + v, 0);
+  const cx = 130, cy = 130, R = 118, r0 = 74, pt = (a, d) => [cx + d * Math.cos(a), cy + d * Math.sin(a)];
+  let a = -Math.PI / 2, paths = "";
+  for (const [s, v] of sl) {
+    const f = v / tot, a1 = a + f * 2 * Math.PI;
+    if (f > .9999) paths += `<path d="M${cx} ${cy - R}A${R} ${R} 0 1 1 ${cx - .01} ${cy - R}L${cx - .01} ${cy - r0}A${r0} ${r0} 0 1 0 ${cx} ${cy - r0}Z" style="fill:${s.color}"><title>${esc(s.label)}: ${fmt(v)}</title></path>`;
+    else { const [x0, y0] = pt(a, R), [x1, y1] = pt(a1, R), [x2, y2] = pt(a1, r0), [x3, y3] = pt(a, r0), big = f > .5 ? 1 : 0;
+      paths += `<path d="M${x0.toFixed(2)} ${y0.toFixed(2)}A${R} ${R} 0 ${big} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}L${x2.toFixed(2)} ${y2.toFixed(2)}A${r0} ${r0} 0 ${big} 0 ${x3.toFixed(2)} ${y3.toFixed(2)}Z" style="fill:${s.color}"><title>${esc(s.label)}: ${fmt(v)} (${pct(v, tot)})</title></path>`; }
+    a = a1;
+  }
+  const g = sp.groups, pwd = sum(F, "PwD");
+  $("share").innerHTML = `<svg class="donut" viewBox="0 0 260 260" role="img" aria-label="${esc(sl.map(([s, v]) => `${s.label} ${pct(v, tot)}`).join(", "))}">${paths}<text class="t1" x="130" y="134">${short(total)}</text><text class="t2" x="130" y="154">people</text></svg>
+    <ul class="leg">${sl.map(([s, v]) => `<li><i style="background:${s.color}"></i><span>${esc(s.label)}</span><b>${fmt(v)}</b><em>${pct(v, tot)}</em></li>`).join("")}</ul>
+    <div class="sums"><span><b>${pct(fem, known)}</b>female</span><span><b>${pct(mal, known)}</b>male</span><span><b>${pct(g.Children, total)}</b>children</span><span><b>${pct(g.Adults, total)}</b>adults</span><span><b>${pct(pwd, total)}</b>with disabilities</span></div>`;
+}
+
+// ---------- tables ----------
 function table(id, head, body, foot) {
   $(id).innerHTML = `<thead><tr>${head.map(([t, n]) => `<th${n ? ' class="num"' : ""}>${esc(t)}</th>`).join("")}</tr></thead><tbody>${body || `<tr><td colspan="${head.length}" class="empty">No sessions match these filters.</td></tr>`}</tbody>${foot || ""}`;
 }
-function renderPartners(F) {
+function renderPartners() {
   const g = group(F, r => r.Implementing_Partner || NR).sort((a, b) => b.Total - a.Total);
   table("partners", [["Partner"], ["Countries"], ["Sessions", 1], ["People", 1]], g.map(x => {
     const c = [...new Set(x.rows.map(r => r.Country))].sort().join(", ");
     return `<tr><td>${esc(x.key)}</td><td>${esc(c)}</td><td class="num">${fmt(x.Sessions)}</td><td class="num">${fmt(x.Total)}</td></tr>`;
   }).join(""));
 }
-function renderProjects(F) {
+function renderProjects() {
   const g = group(F, r => r.Project || NR).sort((a, b) => b.Total - a.Total), limit = 10;
-  const shown = showAll ? g : g.slice(0, limit);
+  const shown = ui.showAll ? g : g.slice(0, limit);
   table("projects", [["Project"], ["Donor"], ["People", 1]], shown.map(x => {
     const d = [...new Set(x.rows.map(r => r.Donor || NR))].sort().join(", ");
     return `<tr><td>${esc(x.key)}</td><td>${esc(d)}</td><td class="num">${fmt(x.Total)}</td></tr>`;
   }).join(""));
   const b = $("more");
   b.classList.toggle("hidden", g.length <= limit);
-  b.textContent = showAll ? "Show the 10 largest only" : `Show all ${g.length} projects`;
-  b.onclick = () => { showAll = !showAll; renderProjects(ROWS.filter(r => matches(r))); };
+  b.textContent = ui.showAll ? "Show the 10 largest only" : `Show all ${g.length} projects`;
 }
-function renderYears(F) {
+function renderYears() {
   const years = [...new Set(F.map(r => r.Year))].sort((a, b) => a - b);
-  const g = group(F, r => r.Country).sort((a, b) => b.Total - a.Total);
+  const g = group(F, r => r.Country || NR).sort((a, b) => b.Total - a.Total);
   const cell = (rows, y) => { const v = sum(rows.filter(r => r.Year === y), "Total"); return `<td class="num">${v ? fmt(v) : "–"}</td>`; };
   const foot = g.length > 1 ? `<tfoot><tr><td>All countries</td>${years.map(y => cell(F, y)).join("")}<td class="num">${fmt(sum(F, "Total"))}</td></tr></tfoot>` : "";
   table("years", [["Country"], ...years.map(y => [String(y), 1]), ["Total", 1]],
     g.map(x => `<tr><td>${esc(x.key)}</td>${years.map(y => cell(x.rows, y)).join("")}<td class="num">${fmt(x.Total)}</td></tr>`).join(""), foot);
 }
 
+// ---------- map (ArcGIS Maps SDK for JavaScript) ----------
+const BASEMAPS = [{id: "gray-vector", label: "Light gray", sw: "#e9eae8"}, {id: "dark-gray-vector", label: "Dark gray", sw: "#2e3133"},
+  {id: "streets-vector", label: "Streets", sw: "linear-gradient(135deg,#f4f1ea 55%,#f6c86c 55% 68%,#f4f1ea 68%)"},
+  {id: "topo-vector", label: "Topographic", sw: "linear-gradient(135deg,#eef2df,#c3d49e)"}, {id: "hybrid", label: "Imagery with labels", sw: "linear-gradient(135deg,#3e5638,#8b9b62)"},
+  {id: "satellite", label: "Imagery", sw: "linear-gradient(135deg,#2c402d,#6a7a49)"}, {id: "osm", label: "OpenStreetMap", sw: "linear-gradient(135deg,#f2efe9 58%,#aad3df 58%)"}];
+const CAT_COLORS = [K.green, K.blue, K.orange, K.coral, K.dk, K.lblue, K.yellow, K.salmon, K.gray, "#9ec96a"];
+const COLOR_BY = [{k: "", label: "Single colour"}, {k: "Country", label: "Country"}, {k: "Implementation", label: "Implementation"}];
+const store = {get(n) { try { return localStorage.getItem("cppglobal:" + n); } catch (e) { return null; } }, set(n, v) { try { localStorage.setItem("cppglobal:" + n, v); } catch (e) {} }};
+const M = {ready: false, mode: store.get("mode") === "heat" ? "heat" : "circles", basemap: BASEMAPS.some(b => b.id === store.get("basemap")) ? store.get("basemap") : "gray-vector",
+           colorBy: COLOR_BY.some(c => c.k === store.get("colorBy")) ? store.get("colorBy") : "", layer: null, fitKey: "", regions: []};
+function sdkReady(ms) { return new Promise(res => { const t0 = Date.now(); (function poll() { if (window.$arcgis) return res(true); if (window.__sdkFailed || Date.now() - t0 > ms) return res(false); setTimeout(poll, 100); })(); }); }
+function mapMessage(t) { $("map").innerHTML = `<p class="msg">${esc(t)}</p>`; }
+async function initMap() {
+  renderMapControls();
+  if (!(await sdkReady(15000))) { mapMessage("The map could not load. All figures on this page are unaffected."); return; }
+  try {
+    const [EsriMap, MapView, FeatureLayer, Graphic, Extent, Basemap, heatmap] = await window.$arcgis.import(["@arcgis/core/Map.js", "@arcgis/core/views/MapView.js",
+      "@arcgis/core/layers/FeatureLayer.js", "@arcgis/core/Graphic.js", "@arcgis/core/geometry/Extent.js", "@arcgis/core/Basemap.js", "@arcgis/core/smartMapping/renderers/heatmap.js"]);
+    Object.assign(M, {EsriMap, MapView, FeatureLayer, Graphic, Extent, Basemap, heatmap});
+    $("map").innerHTML = "";
+    M.view = new MapView({container: $("map"), map: new EsriMap(), spatialReference: {wkid: 3857}, center: [40, 25], zoom: 3, constraints: {snapToZoom: false, minZoom: 2}});
+    try { M.view.navigation.mouseWheelZoomEnabled = false; } catch (e) {}
+    M.ready = true;
+    setBasemap(M.basemap);
+    drawMap();
+  } catch (e) { console.error(e); mapMessage("The map could not load. All figures on this page are unaffected."); }
+}
+async function setBasemap(id) {
+  M.basemap = id; store.set("basemap", id); renderMapControls();
+  if (!M.view) return;
+  try {
+    const bm = M.Basemap.fromId(id); if (!bm) throw new Error("Unknown basemap " + id);
+    await bm.load();
+    const refs = bm.referenceLayers.removeAll(); if (refs.length) bm.baseLayers.addMany(refs);
+    M.view.map.basemap = bm;
+  } catch (e) { console.warn(e); try { M.view.map.basemap = id; } catch (er) {} }
+}
+function regionsOf(rows) {
+  return group(rows.filter(r => r.Location_Level === "ADM1" && r.Map_Lon != null && r.Map_Lat != null), r => r.Country_ISO3 + "|" + r.Admin1_Pcode)
+    .filter(g => g.Total > 0).sort((a, b) => b.Total - a.Total);
+}
+function categories(regs) {
+  if (!M.colorBy) return [];
+  const per = new Map();
+  for (const g of regs) for (const r of g.rows) { const v = catOf(r); per.set(v, (per.get(v) || 0) + (r.Total || 0)); }
+  return [...per].sort((a, b) => b[1] - a[1]).map(([k, v], i) => ({key: k, label: M.colorBy === "Implementation" ? FBY.impl.name(k) : k, people: v, color: CAT_COLORS[i % CAT_COLORS.length]}));
+}
+function catOf(r) { return M.colorBy === "Implementation" ? (r.Implementation || "NONE") : (r[M.colorBy] || NR); }
+function regionCat(g) {
+  const per = new Map(); for (const r of g.rows) { const v = catOf(r); per.set(v, (per.get(v) || 0) + (r.Total || 0)); }
+  return [...per].sort((a, b) => b[1] - a[1])[0][0];
+}
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255, a]; }
+async function drawMap() {
+  const regs = regionsOf(F); M.regions = regs; M.cats = categories(regs);
+  const unplaced = sum(F.filter(r => r.Location_Level !== "ADM1"), "Total");
+  $("mapnote").textContent = unplaced ? `${fmt(unplaced)} people from sessions without a known region are included in the totals but not shown on the map.` : "";
+  renderMapLegend();
+  if (!M.ready) return;
+  const max = Math.max(1, ...regs.map(g => g.Total));
+  const graphics = regs.map((g, i) => { const r0 = g.rows[0], sp = split(g.rows);
+    return new M.Graphic({geometry: {type: "point", longitude: r0.Map_Lon, latitude: r0.Map_Lat, spatialReference: {wkid: 4326}},
+      attributes: {oid: i + 1, region: r0.Admin1_Name || r0.Admin1_Pcode || "", country: r0.Country || "", cat: M.colorBy ? regionCat(g) : "",
+        people: g.Total, sessions: g.Sessions, children: sp.groups.Children, adults: sp.groups.Adults, teachers: sp.groups.Teachers, trainers: sp.groups.Trainers,
+        female: FEMALE.reduce((a, k) => a + sp[k], 0), male: MALE.reduce((a, k) => a + sp[k], 0)}}); });
+  const num = n => ({name: n, type: "double"});
+  const sym = c => ({type: "simple-marker", style: "circle", color: rgba(c, .72), outline: {color: [255, 255, 255, .95], width: 1.2}});
+  const size = {type: "size", valueExpression: "Sqrt($feature.people)", valueExpressionTitle: "People reached", minDataValue: 0, maxDataValue: Math.sqrt(max), minSize: 8, maxSize: 60};
+  const renderer = M.colorBy && M.cats.length
+    ? {type: "unique-value", field: "cat", defaultSymbol: sym(K.gray), uniqueValueInfos: M.cats.map(c => ({value: c.key, label: c.label, symbol: sym(c.color)})), visualVariables: [size]}
+    : {type: "simple", symbol: sym(K.green), visualVariables: [size]};
+  const layer = new M.FeatureLayer({source: graphics, objectIdField: "oid", geometryType: "point", spatialReference: {wkid: 4326}, title: "People reached by region",
+    fields: [{name: "oid", type: "oid"}, {name: "region", type: "string"}, {name: "country", type: "string"}, {name: "cat", type: "string"},
+             ...["people", "sessions", "children", "adults", "teachers", "trainers", "female", "male"].map(num)],
+    outFields: ["*"], renderer: M.mode === "heat" ? undefined : renderer,
+    labelingInfo: M.mode === "heat" ? [] : [{labelPlacement: "center-center", where: `people >= ${Math.round(max * .06)}`,
+      labelExpressionInfo: {expression: "var v = $feature.people; IIf(v >= 1000000, Text(v / 1000000, '#.#') + 'M', IIf(v >= 10000, Text(v / 1000, '#') + 'k', IIf(v >= 1000, Text(v / 1000, '#.#') + 'k', Text(v, '#'))))"},
+      symbol: {type: "text", color: "#ffffff", haloColor: [3, 53, 32, .6], haloSize: 1, font: {size: 10.5, weight: "bold", family: "Noto Sans"}}}],
+    popupTemplate: {title: "{region}, {country}", content: [{type: "fields", fieldInfos: [
+      ["people", "People reached"], ["sessions", "Sessions"], ["children", "Children"], ["adults", "Adults"], ["teachers", "Teachers"], ["trainers", "Trainers"],
+      ["female", "Female (where recorded)"], ["male", "Male (where recorded)"]].map(([fieldName, label]) => ({fieldName, label, format: {digitSeparator: true, places: 0}}))}]}});
+  if (M.layer) M.view.map.remove(M.layer);
+  M.layer = layer; M.view.map.add(layer);
+  if (M.mode === "heat" && graphics.length) {
+    try {
+      const res = await M.heatmap.createRenderer({layer, view: M.view, field: "people"});
+      if (M.layer !== layer) return;
+      const r = res.renderer;
+      r.colorStops = [{ratio: 0, color: "rgba(209,253,104,0)"}, {ratio: .1, color: "rgba(209,253,104,0.55)"}, {ratio: .35, color: "rgba(1,171,77,0.8)"},
+                      {ratio: .7, color: "rgba(4,88,53,0.92)"}, {ratio: 1, color: "rgba(3,53,32,1)"}];
+      layer.renderer = r;
+    } catch (e) { console.warn(e); layer.renderer = renderer; }
+  }
+  const key = regs.map(g => g.key).sort().join(",");
+  if (key !== M.fitKey) { M.fitKey = key; M.view.when(() => fitMap()).catch(() => {}); }
+}
+function fitMap() {
+  if (!M.ready || !M.regions.length) return;
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const g of M.regions) { const r = g.rows[0]; a = Math.min(a, r.Map_Lon); b = Math.min(b, r.Map_Lat); c = Math.max(c, r.Map_Lon); d = Math.max(d, r.Map_Lat); }
+  if (c - a < .5 && d - b < .5) { M.view.goTo({center: [(a + c) / 2, (b + d) / 2], zoom: 7}, {duration: 600}).catch(() => {}); return; }
+  const W = $("map").clientWidth, lw = W > 600 ? ($("mlegend").offsetWidth || 0) + 28 : 0, dx = c - a;
+  const ext = new M.Extent({xmin: a - (lw && W > lw * 1.5 ? dx * lw / (W - lw) : 0), ymin: b, xmax: c, ymax: d, spatialReference: {wkid: 4326}}).expand(1.35);
+  M.view.goTo(ext, {duration: 600}).catch(() => {});
+}
+function renderMapControls() {
+  setSeg("mseg", M.mode, "mode");
+  const b = BASEMAPS.find(x => x.id === M.basemap) || BASEMAPS[0];
+  $("btn-basemap").innerHTML = `<i class="bm-sw" style="background:${esc(b.sw)}"></i>${esc(b.label)}<span aria-hidden="true">▾</span>`;
+  $("btn-basemap").disabled = !M.view; $("btn-fit").disabled = !M.view;
+}
+function renderMapLegend() {
+  const box = $("mlegend");
+  if (M.mode === "heat") { box.innerHTML = `<b>Where people were reached</b><div class="heatbar"></div><div class="heatlab"><span>Fewer</span><span>More</span></div>`; return; }
+  const sel = `<label for="colorby">Colour by<select id="colorby">${COLOR_BY.map(o => `<option value="${o.k}"${o.k === M.colorBy ? " selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>`;
+  const total = M.regions.reduce((a, g) => a + g.Total, 0);
+  const rows = M.colorBy && M.cats?.length ? M.cats.slice(0, 10).map(c => `<li><i style="background:${c.color}"></i><span>${esc(c.label)}</span><b>${short(c.people)}</b></li>`).join("")
+    : `<li><i style="background:${K.green}"></i><span>Regions reached</span><b>${M.regions.length}</b></li>`;
+  box.innerHTML = sel + `<ul>${rows}</ul><p class="note">Circle size shows people reached (${short(total)} on the map). Each region takes the colour of its largest share.</p>`;
+}
+function openBasemapPop(btn) {
+  $("pop").innerHTML = `<div class="pop-h">Basemap</div><ul class="pop-l">${BASEMAPS.map(b => `<li><label><input type="radio" name="bm" value="${b.id}"${b.id === M.basemap ? " checked" : ""}><span class="bm-row"><i class="bm-sw" style="background:${esc(b.sw)}"></i>${esc(b.label)}</span><em></em></label></li>`).join("")}</ul><div class="pop-f"><span></span><button type="button" class="btn cta" data-done>Done</button></div>`;
+  ui.pop = "basemap"; placePop(btn);
+}
+
+// ---------- events ----------
+document.addEventListener("click", e => {
+  const t = e.target.closest("button");
+  if (!$("pop").hidden && !e.target.closest("#pop") && !e.target.closest("[data-pop],#btn-basemap")) closePop();
+  if (!t) return;
+  if (t.matches("[data-pop]")) { if (ui.pop === t.dataset.pop && !$("pop").hidden) return closePop(); return openFilterPop(t.dataset.pop, t); }
+  if (t.id === "btn-basemap") { if (ui.pop === "basemap" && !$("pop").hidden) return closePop(); return openBasemapPop(t); }
+  if (t.id === "btn-fit") return fitMap();
+  if (t.id === "reset") { for (const f of FILTERS) state[f.k].clear(); closePop(); return update(); }
+  if (t.matches("[data-rmf]")) { state[t.dataset.rmf].delete(t.dataset.rmv); return update(); }
+  if (t.matches("[data-clear]")) { if (FBY[ui.pop]) state[ui.pop].clear(); closePop(); return update(); }
+  if (t.matches("[data-done]")) return closePop();
+  if (t.matches("[data-c]")) { const s = state.country, c = t.dataset.c; s.has(c) ? s.delete(c) : s.add(c); return update(); }
+  if (t.id === "more") { ui.showAll = !ui.showAll; return renderProjects(); }
+  if (t.closest("#tseg") && t.dataset.iv) { ui.timeIv = t.dataset.iv; return renderTime(); }
+  if (t.closest("#xseg") && t.dataset.iv) { ui.mixIv = t.dataset.iv; return renderMix(); }
+  if (t.closest("#mseg") && t.dataset.mode) { M.mode = t.dataset.mode; store.set("mode", M.mode); renderMapControls(); return drawMap(); }
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.name === "pv" && FBY[ui.pop]) {
+    const s = state[ui.pop]; s.clear();
+    for (const i of $("pop").querySelectorAll("input[name=pv]:checked")) s.add(i.value);
+    return update();
+  }
+  if (t.name === "bm") { setBasemap(t.value); return closePop(); }
+  if (t.id === "colorby") { M.colorBy = t.value; store.set("colorBy", M.colorBy); return drawMap(); }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "pop-q") { const q = e.target.value.toLowerCase(); for (const li of $("pop").querySelectorAll(".pop-l li")) li.hidden = !li.textContent.toLowerCase().includes(q); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pop").hidden) closePop(); });
+window.addEventListener("resize", () => { if (!$("pop").hidden) closePop(); });
+
 $("source").href = CFG.service.replace(/\/\d+$/, "");
 refresh();
-timer = setInterval(refresh, CFG.refreshMinutes * 60 * 1000);
+setInterval(refresh, CFG.refreshMinutes * 60 * 1000);
 }
 </script>
 </body>

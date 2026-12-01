@@ -40,6 +40,6 @@ The page shows "The data could not be loaded" with the reason. Check that:
 
 * **Texts**: the introduction is in `<header>`, and "About these figures" is in the `notes` section near the end of the HTML.
 * **Settings**: `CFG` at the top of the script holds the layer address and how often the page reloads the data.
-* **Links to a filtered view**: filters are kept in the address, so a link such as `?country=Yemen&year=2026` opens the page with those filters set.
+* **Links to a filtered view**: filters are kept in the address, so a link such as `?country=Yemen&year=2025|2026&month=1|2|3` opens the page with those filters set. Every filter accepts several values, separated by `|`.
 
-The map uses Esri's light grey basemap. Regions follow OCHA's COD-AB boundaries, as assigned by the sync notebook.
+The map is drawn with the ArcGIS Maps SDK for JavaScript 5.1 (loaded from js.arcgis.com, no sign-in needed): one circle per region sized by people reached, a heatmap view, a choice of Esri basemaps, colour by country or implementation, and a pop-up per region. The visitor's basemap and map view are remembered in their browser. Regions follow OCHA's COD-AB boundaries, as assigned by the sync notebook.
