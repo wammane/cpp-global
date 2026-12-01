@@ -117,8 +117,6 @@ h2{font:700 clamp(28px,3vw,38px)/1.08 var(--cond);margin:0;text-wrap:balance;col
 .mleg li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mleg li b{font:400 12px var(--mono)}
 .mleg .note{margin:8px 0 0;color:var(--dk);font-size:12.5px}
-.heatbar{height:10px;border-radius:2px;background:linear-gradient(90deg,rgba(209,253,104,.6),#01ab4d,#045835,#033520);margin:8px 0 4px}
-.heatlab{display:flex;justify-content:space-between;color:var(--dk)}
 .mapnote,.caption{font:400 13px/1.5 var(--mono);color:var(--dk);margin:10px 0 0}
 .rank{display:grid;gap:4px}
 .rank button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;text-align:left;border:0;border-radius:3px;padding:8px 10px;background:transparent;cursor:pointer}
@@ -160,6 +158,31 @@ h2{font:700 clamp(28px,3vw,38px)/1.08 var(--cond);margin:0;text-wrap:balance;col
 .sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin:16px 0 0}
 .sums span{background:var(--n2);border-top:1px solid var(--green);padding:8px 6px;text-align:center;font-size:13px;color:var(--dk)}
 .sums b{display:block;font:400 20px var(--mono);color:var(--ink)}
+.sums em{display:block;font:400 13px/1.5 var(--mono);font-style:normal;color:var(--dk);margin-bottom:1px}
+/* bar charts: donors and regions */
+.hb{display:grid;gap:2px}
+.hb-row{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr) 9rem;gap:16px;align-items:center;width:100%;min-height:40px;padding:6px 10px;border:0;border-radius:3px;background:transparent;color:inherit;text-align:left;font-size:15px}
+button.hb-row{cursor:pointer}
+button.hb-row:hover{background:var(--n2)}
+button.hb-row.on{background:var(--cta)}
+.hb-n{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb-t{display:block;height:20px;background:var(--n1)}
+.hb-t i{display:block;height:100%;background:var(--green)}
+.hb-row.nr .hb-n{font-weight:400;color:var(--dk)}
+.hb-row.nr .hb-t i{background:#a9b2a5}
+.hb-v{font:400 15px var(--mono);text-align:right;white-space:nowrap}
+.hb-v small{display:inline-block;min-width:3.4em;margin-left:6px;color:var(--dk);font-size:12px}
+.hb-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:26px 0 6px;padding:0 10px 6px;border-bottom:1px solid var(--green)}
+.hb-h:first-child{margin-top:0}
+.hb-h b{font:700 22px/1.1 var(--cond)}
+.hb-h span{font:400 13px var(--mono);color:var(--dk);white-space:nowrap}
+.hb>.more{justify-self:start}
+.pick{background:var(--n2);border-top:1px solid var(--green);padding:18px 20px}
+.pick p{margin:0 0 12px;color:var(--dk)}
+.pick div{display:flex;flex-wrap:wrap;gap:8px}
+.pick .btn{display:inline-flex;gap:10px;align-items:center}
+.pick em{font:400 12px var(--mono);font-style:normal;color:var(--dk)}
+.tz{white-space:nowrap}
 /* tables */
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:9px 10px;border-bottom:1px solid var(--n1);text-align:left;vertical-align:top}
@@ -184,6 +207,7 @@ footer a{color:var(--cta)}
 @media(max-width:900px){.filters{position:static}}
 @media(max-width:720px){.cols{grid-template-columns:minmax(0,1fr)}.hd{flex-wrap:wrap}}
 @media(max-width:600px){table{font-size:13px}.kpi.lead{grid-column:1/-1}.fl-in{flex-wrap:wrap}.fl{flex-basis:100%}
+  .hb-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:7px 8px}.hb-t{grid-column:1/-1;grid-row:2;height:12px}.hb-v{grid-column:2;grid-row:1}.hb-h{flex-wrap:wrap;gap:2px 12px}.hb-h b{font-size:19px}.pick{padding:16px}
   .mapwrap{height:auto;min-height:0;border:0;background:none}.map{position:relative;height:380px;border:1px solid var(--n1)}.mover.bl{position:static;margin-top:10px}.mleg{width:100%;box-shadow:none}.mover.tr{top:8px;right:8px}}
 @media(prefers-reduced-motion:reduce){.dot{animation:none}.tip{transition:none}}
 </style>
@@ -214,9 +238,8 @@ footer a{color:var(--cta)}
     <section class="wrap band" aria-label="Key figures" style="padding-bottom:0"><div class="kpis" id="kpis"></div></section>
 
     <section class="wrap band" aria-labelledby="h-map">
-      <div class="hd"><img src="assets/icons/pin.svg" alt=""><h2 id="h-map">Where sessions took place</h2>
-        <div class="seg" id="mseg" role="group" aria-label="Map display"><button type="button" data-mode="circles">Circles</button><button type="button" data-mode="heat">Heatmap</button></div></div>
-      <p class="sub">Each circle is a region, such as an oblast, a governorate or the Gaza Strip, sized by people reached. Select a circle for details, or a country in the list to focus on it.</p>
+      <div class="hd"><img src="assets/icons/pin.svg" alt=""><h2 id="h-map">Where sessions took place</h2></div>
+      <p class="sub">Each circle is a region, such as an oblast, a governorate or the Gaza Strip, sized by people reached. Select a circle for details, or a country in the list to focus on it and see its regions below.</p>
       <div class="mapgrid">
         <div>
           <div class="mapwrap"><div id="map" class="map"><p class="msg">Loading the map…</p></div>
@@ -227,6 +250,12 @@ footer a{color:var(--cta)}
         </div>
         <div><div class="rank" id="rank"></div></div>
       </div>
+    </section>
+
+    <section class="wrap band" aria-labelledby="h-reg" style="padding-top:0">
+      <div class="hd"><img src="assets/icons/compass.svg" alt=""><h2 id="h-reg">People reached by region</h2></div>
+      <p class="sub" id="reg-sub"></p>
+      <div class="hb" id="regions"></div>
     </section>
 
     <section class="wrap band" aria-labelledby="h-time">
@@ -255,6 +284,12 @@ footer a{color:var(--cta)}
         <p class="sub" id="share-sub"></p>
         <div id="share"></div>
       </div>
+    </section>
+
+    <section class="wrap band" aria-labelledby="h-don">
+      <div class="hd"><img src="data:image/svg+xml,%3Csvg width='184' height='184' viewBox='0 0 184 184' fill='none' xmlns='http://www.w3.org/2000/svg'%3E %3Cpath d='M91.6944 157.878L24.3269 96.8562C-12.286 60.2431 41.535 -10.0537 91.6944 46.8183C141.854 -10.0537 195.431 60.4871 159.062 96.8562L91.6944 157.878Z' stroke='%23045835' stroke-width='5.91855' stroke-linecap='round' stroke-linejoin='round'/%3E %3Cpath d='M101.782 64.2714H81.5018V81.4963H64.2773V101.777H81.5018V119.002H101.782V101.777H119.007V81.4963H101.782V64.2714Z' stroke='%23045835' stroke-width='5.91855' stroke-linecap='round' stroke-linejoin='round'/%3E %3C/svg%3E" alt=""><h2 id="h-don">People reached by donor</h2></div>
+      <p class="sub">Each donor's share of the people reached, largest first. Select a donor to filter the page.</p>
+      <div class="hb" id="donors"></div>
     </section>
 
     <section class="wrap band cols" aria-label="Partners and projects">
@@ -286,7 +321,7 @@ footer a{color:var(--cta)}
     <div class="cols">
       <div>
         <h3>What is counted</h3>
-        <p>Figures add up the participants reported for each session. A session is included once it passes its project's validation or approval step, where the reporting form has one. MRE, EORE-only and refresher sessions are not counted. The current month fills in as reports are validated.</p>
+        <p>Figures add up the participants reported for each session. A session is included once it passes its project's validation or approval step, where the reporting form has one. EORE-only and refresher sessions are not counted. The current month fills in as reports are validated.</p>
         <h3>Regions</h3>
         <p>Each session is placed in a region from its GPS point or from the region its team reported. Regions follow OCHA's common operational datasets (COD-AB). Sessions without a known region count in every total but are not drawn on the map.</p>
       </div>
@@ -295,7 +330,6 @@ footer a{color:var(--cta)}
         <p>The data are recounted from the field reports about every 15 minutes, and this page reloads them every 15 minutes while it is open.</p>
         <h3>Map disclaimer</h3>
         <p>The boundaries and names shown and the designations used on the map do not imply official endorsement or acceptance by Norwegian People's Aid.</p>
-        <p><a id="source" href="#">Open data service (ArcGIS REST)</a></p>
       </div>
     </div>
   </div>
@@ -318,7 +352,7 @@ const MONTH = ["January","February","March","April","May","June","July","August"
 const nf = new Intl.NumberFormat("en");
 const fmt = n => nf.format(Math.round(n || 0));
 const short = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + "k" : String(Math.round(n));
-const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
+const pct = (a, b) => { if (!b) return "–"; const v = 100 * a / b; return a > 0 && v < .5 ? "<1%" : Math.round(v) + "%"; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const $ = id => document.getElementById(id);
 const NR = "Not recorded";
@@ -327,14 +361,14 @@ const K = {green: "#01ab4d", dk: "#045835", ink: "#033520", n1: "#e6e9e1", blue:
 
 // one colour per group of participants, used in every chart
 const SERIES = [
-  {k: "girls", label: "Girls", color: K.orange, f: ["Girls"]},
-  {k: "boys", label: "Boys", color: K.yellow, f: ["Boys"]},
+  {k: "girls", label: "Girls", color: K.yellow, f: ["Girls"]},
+  {k: "boys", label: "Boys", color: K.orange, f: ["Boys"]},
   {k: "women", label: "Women", color: K.green, f: ["Women"]},
   {k: "men", label: "Men", color: K.dk, f: ["Men"]},
-  {k: "tw", label: "Female teachers", color: K.coral, f: ["Teachers_Women"]},
-  {k: "tm", label: "Male teachers", color: K.salmon, f: ["Teachers_Men"]},
-  {k: "rw", label: "Female trainers", color: K.blue, f: ["Trainers_Women", "Trainers_Girls"]},
-  {k: "rm", label: "Male trainers", color: K.lblue, f: ["Trainers_Men", "Trainers_Boys"]},
+  {k: "tw", label: "Female teachers", color: K.salmon, f: ["Teachers_Women"]},
+  {k: "tm", label: "Male teachers", color: K.coral, f: ["Teachers_Men"]},
+  {k: "rw", label: "Female trainers", color: K.lblue, f: ["Trainers_Women", "Trainers_Girls"]},
+  {k: "rm", label: "Male trainers", color: K.blue, f: ["Trainers_Men", "Trainers_Boys"]},
   {k: "sexnr", label: "Sex not recorded", color: K.n1},
   {k: "grpnr", label: "Group not recorded", color: K.gray}
 ];
@@ -342,6 +376,9 @@ const SER = Object.fromEntries(SERIES.map(s => [s.k, s]));
 const GROUPS = [{label: "Children", field: "Children", parts: ["girls", "boys"]}, {label: "Adults", field: "Adults", parts: ["women", "men"]},
                 {label: "Teachers", field: "Teachers", parts: ["tw", "tm"]}, {label: "Trainers", field: "Trainers", parts: ["rw", "rm"]}];
 const FEMALE = ["girls", "women", "tw", "rw"], MALE = ["boys", "men", "tm", "rm"];
+// share ring: drawn clockwise from the top, so girls sit next to women on the left (female) side and boys next to men on the right
+const RING = ["boys", "men", "tm", "rm", "sexnr", "grpnr", "rw", "tw", "women", "girls"];
+const RING_LEGEND = ["girls", "women", "tw", "rw", "boys", "men", "tm", "rm", "sexnr", "grpnr"];
 
 const FILTERS = [
   {k: "year", label: "Year", get: r => r.Year == null ? NR : String(r.Year), sort: (a, b) => b - a},
@@ -357,7 +394,7 @@ const FBY = Object.fromEntries(FILTERS.map(f => [f.k, f]));
 const nameOf = (f, v) => f.name ? f.name(v) : v;
 const state = Object.fromEntries(FILTERS.map(f => [f.k, new Set()]));
 try { const q = new URLSearchParams(location.search); for (const f of FILTERS) if (q.get(f.k)) for (const v of q.get(f.k).split("|")) if (v) state[f.k].add(v); } catch (e) {}
-const ui = {timeIv: "year", mixIv: "month", showAll: false, pop: null};
+const ui = {timeIv: "year", mixIv: "month", showAll: false, donAll: false, regAll: new Set(), pop: null};
 
 let ROWS = [], F = [];
 const matches = (r, except) => FILTERS.every(f => f.k === except || !state[f.k].size || state[f.k].has(f.get(r)));
@@ -411,15 +448,27 @@ async function refresh() {
     ROWS = rows;
     $("status").classList.add("hidden"); $("content").classList.remove("hidden");
     const last = Math.max(0, ...rows.map(r => r.Row_Updated || 0));
-    $("updated").textContent = last ? "Data updated " + new Date(last).toLocaleString("en-GB", {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"}) : "Live data";
+    showUpdated(last);
     update();
     if (first) initMap();
   } catch (e) {
-    if (ROWS.length) { $("updated").textContent = "Could not refresh just now; showing the last data loaded"; return; }
+    if (ROWS.length) { $("updated").textContent = "Could not refresh just now; showing the last data loaded"; $("updated").title = ""; return; }
     $("status").innerHTML = `<b>The data could not be loaded</b><span></span><p><button type="button" class="btn cta" id="retry">Try again</button></p>`;
     $("status").querySelector("span").textContent = "Reason: " + e.message + ".";
     $("retry").onclick = () => { $("status").innerHTML = '<b>Loading session data</b><span id="progress">Connecting…</span>'; refresh(); };
   }
+}
+
+// the update time is shown in the viewer's own time zone, and the badge says so
+function showUpdated(ms) {
+  const el = $("updated");
+  if (!ms) { el.textContent = "Live data"; el.title = ""; return; }
+  const d = new Date(ms), when = d.toLocaleString("en-GB", {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"});
+  let zone = "", iana = "";
+  try { zone = new Intl.DateTimeFormat("en-GB", {timeZoneName: "shortOffset"}).formatToParts(d).find(p => p.type === "timeZoneName")?.value || ""; } catch (e) {}
+  try { iana = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  el.innerHTML = `Data updated ${esc(when)} <span class="tz">(your time zone${zone ? ", " + esc(zone) : ""})</span>`;
+  el.title = `Shown in the time zone of your device${iana ? ": " + iana : ""}`;
 }
 
 // ---------- filters ----------
@@ -472,9 +521,9 @@ function update() {
   const total = sum(F, "Total"), sp = split(F);
   renderFilters(); saveUrl();
   renderHeadline(total); renderKpis(total);
-  drawMap(); renderRank();
+  drawMap(); renderRank(); renderRegions();
   renderTime(); renderMix(); renderGroups(sp); renderShare(sp);
-  renderPartners(); renderProjects(); renderYears();
+  renderDonors(); renderPartners(); renderProjects(); renderYears();
 }
 function listText(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
 function runText(nums, name) {
@@ -516,6 +565,43 @@ function renderRank() {
     return `<button type="button" data-c="${esc(x.key)}" class="${on ? "on" : ""}" aria-pressed="${on}"><span class="n">${esc(x.key)}</span><span class="v">${fmt(x.Total)}</span><span class="bar"><i style="width:${(100 * x.Total / max).toFixed(1)}%"></i></span></button>`; }).join("")
     : `<p class="empty">No sessions match these filters.</p>`;
 }
+// one bar per donor or region; a button when selecting it filters the page
+function hbRow(name, value, share, width, opts = {}) {
+  const tag = opts.attr ? "button" : "div", on = !!opts.on;
+  return `<${tag}${opts.attr ? ` type="button" ${opts.attr} aria-pressed="${on}"` : ""} class="hb-row${on ? " on" : ""}${opts.nr ? " nr" : ""}" title="${esc(opts.title || "")}">`
+    + `<span class="hb-n">${esc(name)}</span><span class="hb-t"><i style="width:${Math.max(width > 0 ? .4 : 0, width).toFixed(2)}%"></i></span>`
+    + `<span class="hb-v">${fmt(value)}<small>${share}</small></span></${tag}>`;
+}
+function renderRegions() {
+  const box = $("regions"), sub = $("reg-sub");
+  if (!state.country.size) {
+    const g = group(F, r => r.Country || NR).sort((a, b) => b.Total - a.Total);
+    sub.textContent = "Choose a country to see how many people were reached in each of its regions.";
+    box.innerHTML = g.length ? `<div class="pick"><p>Pick a country here, in the list beside the map or in the Country filter.</p><div>${g.map(x => `<button type="button" class="btn" data-c="${esc(x.key)}">${esc(x.key)}<em>${short(x.Total)}</em></button>`).join("")}</div></div>`
+      : `<p class="empty">No sessions match these filters.</p>`;
+    return;
+  }
+  const countries = group(F, r => r.Country || NR).sort((a, b) => b.Total - a.Total);
+  if (!countries.length) { sub.textContent = ""; box.innerHTML = `<p class="empty">No sessions match these filters.</p>`; return; }
+  const blocks = countries.map(c => {
+    const regs = group(c.rows, r => r.Location_Level === "ADM1" && r.Admin1_Pcode ? r.Admin1_Pcode : "");
+    return {c, named: regs.filter(g => g.key && g.Total > 0).sort((a, b) => b.Total - a.Total), none: regs.find(g => !g.key && g.Total > 0)};
+  });
+  const max = Math.max(1, ...blocks.flatMap(b => [...b.named.map(g => g.Total), b.none ? b.none.Total : 0]));
+  sub.textContent = countries.length === 1
+    ? `Regions of ${countries[0].key}, largest first. Shares are of the country's total.`
+    : "Regions of the selected countries, largest first. Shares are of each country's total.";
+  const limit = 12;
+  box.innerHTML = blocks.map(({c, named, none}) => {
+    const all = ui.regAll.has(c.key), shown = all ? named : named.slice(0, limit);
+    const rows = shown.map(g => { const r0 = g.rows[0], nm = r0.Admin1_Name || g.key;
+      return hbRow(nm, g.Total, pct(g.Total, c.Total), 100 * g.Total / max, {title: `${nm}, ${c.key}: ${fmt(g.Total)} people in ${fmt(g.Sessions)} sessions`}); }).join("")
+      + (none ? hbRow("No region recorded", none.Total, pct(none.Total, c.Total), 100 * none.Total / max, {nr: true, title: `${c.key}: ${fmt(none.Total)} people from sessions without a known region`}) : "");
+    const more = named.length > limit ? `<button type="button" class="btn more cta" data-more="${esc(c.key)}">${all ? `Show the ${limit} largest only` : `Show all ${named.length} regions of ${esc(c.key)}`}</button>` : "";
+    const count = named.length ? `${named.length} ${named.length === 1 ? "region" : "regions"}` : "no region recorded";
+    return `<div class="hb-h"><b>${esc(c.key)}</b><span>${fmt(c.Total)} people · ${count}</span></div>${rows}${more}`;
+  }).join("");
+}
 
 // ---------- charts ----------
 function periods(rows, iv) {
@@ -538,7 +624,8 @@ function barChart(svg, tip, P, iv, series) {
     const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
     const narrow = W < 520, labels = iv === "year";
     const pl = narrow ? 36 : 50, pr = 6, pt = labels ? 26 : 10, pb = 28, iw = W - pl - pr, ih = H - pt - pb;
-    const maxT = Math.max(1, ...P.map(x => x.total));
+    const SP = series ? P.map(x => split(x.rows)) : null;
+    const maxT = Math.max(1, ...P.map((x, i) => series ? Math.max(x.total, series.reduce((a, se) => a + (SP[i][se.k] || 0), 0)) : x.total));
     const step = 10 ** Math.floor(Math.log10(maxT)), nice = [1, 2, 2.5, 5, 10].map(s => s * step).find(s => maxT / s <= 4) || step * 10;
     const top = Math.ceil(maxT / nice) * nice, y = v => pt + ih - ih * v / top, bw = iw / P.length;
     const bar = Math.max(1, Math.min(bw * (labels ? .62 : .76), labels ? 90 : 40));
@@ -547,7 +634,7 @@ function barChart(svg, tip, P, iv, series) {
     P.forEach((x, i) => {
       const bx = pl + i * bw + (bw - bar) / 2, partial = x.key === now, op = partial ? ' opacity=".5"' : "";
       if (series) {
-        let acc = 0; const sp = split(x.rows);
+        let acc = 0; const sp = SP[i];
         for (const se of series) { const v = sp[se.k]; if (!v) continue; const y0 = y(acc), y1 = y(acc + v); acc += v;
           s += `<rect x="${bx.toFixed(2)}" y="${y1.toFixed(2)}" width="${bar.toFixed(2)}" height="${Math.max(0, y0 - y1).toFixed(2)}" style="fill:${se.color}"${op}/>`; }
       } else if (x.total) {
@@ -611,7 +698,8 @@ function renderShare(sp) {
   const total = sp.total, fem = FEMALE.reduce((a, k) => a + sp[k], 0), mal = MALE.reduce((a, k) => a + sp[k], 0), known = fem + mal;
   $("share-sub").textContent = total ? `Female ${pct(fem, known)} and male ${pct(mal, known)} of the ${fmt(known)} people recorded by sex.` : "";
   if (!total) { $("share").innerHTML = `<p class="empty">No sessions match these filters.</p>`; return; }
-  const sl = SERIES.map(s => [s, sp[s.k]]).filter(([, v]) => v), tot = sl.reduce((a, [, v]) => a + v, 0);
+  const sl = RING.map(k => [SER[k], sp[k]]).filter(([, v]) => v), tot = sl.reduce((a, [, v]) => a + v, 0);
+  const ll = RING_LEGEND.map(k => [SER[k], sp[k]]).filter(([, v]) => v);
   const cx = 130, cy = 130, R = 118, r0 = 74, pt = (a, d) => [cx + d * Math.cos(a), cy + d * Math.sin(a)];
   let a = -Math.PI / 2, paths = "";
   for (const [s, v] of sl) {
@@ -622,14 +710,26 @@ function renderShare(sp) {
     a = a1;
   }
   const g = sp.groups, pwd = sum(F, "PwD");
-  $("share").innerHTML = `<svg class="donut" viewBox="0 0 260 260" role="img" aria-label="${esc(sl.map(([s, v]) => `${s.label} ${pct(v, tot)}`).join(", "))}">${paths}<text class="t1" x="130" y="134">${short(total)}</text><text class="t2" x="130" y="154">people</text></svg>
-    <ul class="leg">${sl.map(([s, v]) => `<li><i style="background:${s.color}"></i><span>${esc(s.label)}</span><b>${fmt(v)}</b><em>${pct(v, tot)}</em></li>`).join("")}</ul>
-    <div class="sums"><span><b>${pct(fem, known)}</b>female</span><span><b>${pct(mal, known)}</b>male</span><span><b>${pct(g.Children, total)}</b>children</span><span><b>${pct(g.Adults, total)}</b>adults</span><span><b>${pct(pwd, total)}</b>with disabilities</span></div>`;
+  const tiles = [[pct(fem, known), fem, "female"], [pct(mal, known), mal, "male"], [pct(g.Children, total), g.Children, "children"],
+                 [pct(g.Adults, total), g.Adults, "adults"], [pct(pwd, total), pwd, "with disabilities"]];
+  $("share").innerHTML = `<svg class="donut" viewBox="0 0 260 260" role="img" aria-label="${esc(ll.map(([s, v]) => `${s.label} ${pct(v, tot)}`).join(", "))}">${paths}<text class="t1" x="130" y="134">${short(total)}</text><text class="t2" x="130" y="154">people</text></svg>
+    <ul class="leg">${ll.map(([s, v]) => `<li><i style="background:${s.color}"></i><span>${esc(s.label)}</span><b>${fmt(v)}</b><em>${pct(v, tot)}</em></li>`).join("")}</ul>
+    <div class="sums">${tiles.map(([p, n, l]) => `<span><b>${p}</b><em>${fmt(n)}</em>${l}</span>`).join("")}</div>`;
 }
 
 // ---------- tables ----------
 function table(id, head, body, foot) {
   $(id).innerHTML = `<thead><tr>${head.map(([t, n]) => `<th${n ? ' class="num"' : ""}>${esc(t)}</th>`).join("")}</tr></thead><tbody>${body || `<tr><td colspan="${head.length}" class="empty">No sessions match these filters.</td></tr>`}</tbody>${foot || ""}`;
+}
+function renderDonors() {
+  const rows = ROWS.filter(r => matches(r, "donor")), all = sum(rows, "Total");
+  const g = group(rows, r => r.Donor || NR).filter(x => x.Total > 0).sort((a, b) => b.Total - a.Total), max = Math.max(1, ...g.map(x => x.Total)), limit = 10;
+  const shown = ui.donAll ? g : g.filter((x, i) => i < limit || state.donor.has(x.key));
+  $("donors").innerHTML = g.length
+    ? shown.map(x => hbRow(x.key, x.Total, pct(x.Total, all), 100 * x.Total / max,
+        {attr: `data-d="${esc(x.key)}"`, on: state.donor.has(x.key), title: `${x.key}: ${fmt(x.Total)} people in ${fmt(x.Sessions)} sessions`})).join("")
+      + (g.length > limit ? `<button type="button" class="btn more cta" data-more="donors">${ui.donAll ? `Show the ${limit} largest only` : `Show all ${g.length} donors`}</button>` : "")
+    : `<p class="empty">No sessions match these filters.</p>`;
 }
 function renderPartners() {
   const g = group(F, r => r.Implementing_Partner || NR).sort((a, b) => b.Total - a.Total);
@@ -666,7 +766,7 @@ const BASEMAPS = [{id: "gray-vector", label: "Light gray", sw: "#e9eae8"}, {id: 
 const CAT_COLORS = [K.green, K.blue, K.orange, K.coral, K.dk, K.lblue, K.yellow, K.salmon, K.gray, "#9ec96a"];
 const COLOR_BY = [{k: "", label: "Single colour"}, {k: "Country", label: "Country"}, {k: "Implementation", label: "Implementation"}];
 const store = {get(n) { try { return localStorage.getItem("cppglobal:" + n); } catch (e) { return null; } }, set(n, v) { try { localStorage.setItem("cppglobal:" + n, v); } catch (e) {} }};
-const M = {ready: false, mode: store.get("mode") === "heat" ? "heat" : "circles", basemap: BASEMAPS.some(b => b.id === store.get("basemap")) ? store.get("basemap") : "gray-vector",
+const M = {ready: false, basemap:BASEMAPS.some(b => b.id === store.get("basemap")) ? store.get("basemap") : "gray-vector",
            colorBy: COLOR_BY.some(c => c.k === store.get("colorBy")) ? store.get("colorBy") : "", layer: null, fitKey: "", regions: []};
 function sdkReady(ms) { return new Promise(res => { const t0 = Date.now(); (function poll() { if (window.$arcgis) return res(true); if (window.__sdkFailed || Date.now() - t0 > ms) return res(false); setTimeout(poll, 100); })(); }); }
 function mapMessage(t) { $("map").innerHTML = `<p class="msg">${esc(t)}</p>`; }
@@ -674,9 +774,9 @@ async function initMap() {
   renderMapControls();
   if (!(await sdkReady(15000))) { mapMessage("The map could not load. All figures on this page are unaffected."); return; }
   try {
-    const [EsriMap, MapView, FeatureLayer, Graphic, Extent, Basemap, heatmap] = await window.$arcgis.import(["@arcgis/core/Map.js", "@arcgis/core/views/MapView.js",
-      "@arcgis/core/layers/FeatureLayer.js", "@arcgis/core/Graphic.js", "@arcgis/core/geometry/Extent.js", "@arcgis/core/Basemap.js", "@arcgis/core/smartMapping/renderers/heatmap.js"]);
-    Object.assign(M, {EsriMap, MapView, FeatureLayer, Graphic, Extent, Basemap, heatmap});
+    const [EsriMap, MapView, FeatureLayer, Graphic, Extent, Basemap] = await window.$arcgis.import(["@arcgis/core/Map.js", "@arcgis/core/views/MapView.js",
+      "@arcgis/core/layers/FeatureLayer.js", "@arcgis/core/Graphic.js", "@arcgis/core/geometry/Extent.js", "@arcgis/core/Basemap.js"]);
+    Object.assign(M, {EsriMap, MapView, FeatureLayer, Graphic, Extent, Basemap});
     $("map").innerHTML = "";
     M.view = new MapView({container: $("map"), map: new EsriMap(), spatialReference: {wkid: 3857}, center: [40, 25], zoom: 3, constraints: {snapToZoom: false, minZoom: 2}});
     try { M.view.navigation.mouseWheelZoomEnabled = false; } catch (e) {}
@@ -732,8 +832,8 @@ async function drawMap() {
   const layer = new M.FeatureLayer({source: graphics, objectIdField: "oid", geometryType: "point", spatialReference: {wkid: 4326}, title: "People reached by region",
     fields: [{name: "oid", type: "oid"}, {name: "region", type: "string"}, {name: "country", type: "string"}, {name: "cat", type: "string"},
              ...["people", "sessions", "children", "adults", "teachers", "trainers", "female", "male"].map(num)],
-    outFields: ["*"], renderer: M.mode === "heat" ? undefined : renderer,
-    labelingInfo: M.mode === "heat" ? [] : [{labelPlacement: "center-center", where: `people >= ${Math.round(max * .06)}`,
+    outFields: ["*"], renderer,
+    labelingInfo: [{labelPlacement: "center-center", where: `people >= ${Math.round(max * .06)}`,
       labelExpressionInfo: {expression: "var v = $feature.people; IIf(v >= 1000000, Text(v / 1000000, '#.#') + 'M', IIf(v >= 10000, Text(v / 1000, '#') + 'k', IIf(v >= 1000, Text(v / 1000, '#.#') + 'k', Text(v, '#'))))"},
       symbol: {type: "text", color: "#ffffff", haloColor: [3, 53, 32, .6], haloSize: 1, font: {size: 10.5, weight: "bold", family: "Noto Sans"}}}],
     popupTemplate: {title: "{region}, {country}", content: [{type: "fields", fieldInfos: [
@@ -741,16 +841,6 @@ async function drawMap() {
       ["female", "Female (where recorded)"], ["male", "Male (where recorded)"]].map(([fieldName, label]) => ({fieldName, label, format: {digitSeparator: true, places: 0}}))}]}});
   if (M.layer) M.view.map.remove(M.layer);
   M.layer = layer; M.view.map.add(layer);
-  if (M.mode === "heat" && graphics.length) {
-    try {
-      const res = await M.heatmap.createRenderer({layer, view: M.view, field: "people"});
-      if (M.layer !== layer) return;
-      const r = res.renderer;
-      r.colorStops = [{ratio: 0, color: "rgba(209,253,104,0)"}, {ratio: .1, color: "rgba(209,253,104,0.55)"}, {ratio: .35, color: "rgba(1,171,77,0.8)"},
-                      {ratio: .7, color: "rgba(4,88,53,0.92)"}, {ratio: 1, color: "rgba(3,53,32,1)"}];
-      layer.renderer = r;
-    } catch (e) { console.warn(e); layer.renderer = renderer; }
-  }
   const key = regs.map(g => g.key).sort().join(",");
   if (key !== M.fitKey) { M.fitKey = key; M.view.when(() => fitMap()).catch(() => {}); }
 }
@@ -764,14 +854,12 @@ function fitMap() {
   M.view.goTo(ext, {duration: 600}).catch(() => {});
 }
 function renderMapControls() {
-  setSeg("mseg", M.mode, "mode");
   const b = BASEMAPS.find(x => x.id === M.basemap) || BASEMAPS[0];
   $("btn-basemap").innerHTML = `<i class="bm-sw" style="background:${esc(b.sw)}"></i>${esc(b.label)}<span aria-hidden="true">▾</span>`;
   $("btn-basemap").disabled = !M.view; $("btn-fit").disabled = !M.view;
 }
 function renderMapLegend() {
   const box = $("mlegend");
-  if (M.mode === "heat") { box.innerHTML = `<b>Where people were reached</b><div class="heatbar"></div><div class="heatlab"><span>Fewer</span><span>More</span></div>`; return; }
   const sel = `<label for="colorby">Colour by<select id="colorby">${COLOR_BY.map(o => `<option value="${o.k}"${o.k === M.colorBy ? " selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>`;
   const total = M.regions.reduce((a, g) => a + g.Total, 0);
   const rows = M.colorBy && M.cats?.length ? M.cats.slice(0, 10).map(c => `<li><i style="background:${c.color}"></i><span>${esc(c.label)}</span><b>${short(c.people)}</b></li>`).join("")
@@ -796,10 +884,13 @@ document.addEventListener("click", e => {
   if (t.matches("[data-clear]")) { if (FBY[ui.pop]) state[ui.pop].clear(); closePop(); return update(); }
   if (t.matches("[data-done]")) return closePop();
   if (t.matches("[data-c]")) { const s = state.country, c = t.dataset.c; s.has(c) ? s.delete(c) : s.add(c); return update(); }
+  if (t.matches("[data-d]")) { const s = state.donor, d = t.dataset.d; s.has(d) ? s.delete(d) : s.add(d); return update(); }
+  if (t.matches("[data-more]")) { const k = t.dataset.more;
+    if (k === "donors") { ui.donAll = !ui.donAll; return renderDonors(); }
+    ui.regAll.has(k) ? ui.regAll.delete(k) : ui.regAll.add(k); return renderRegions(); }
   if (t.id === "more") { ui.showAll = !ui.showAll; return renderProjects(); }
   if (t.closest("#tseg") && t.dataset.iv) { ui.timeIv = t.dataset.iv; return renderTime(); }
   if (t.closest("#xseg") && t.dataset.iv) { ui.mixIv = t.dataset.iv; return renderMix(); }
-  if (t.closest("#mseg") && t.dataset.mode) { M.mode = t.dataset.mode; store.set("mode", M.mode); renderMapControls(); return drawMap(); }
 });
 document.addEventListener("change", e => {
   const t = e.target;
@@ -817,7 +908,6 @@ document.addEventListener("input", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pop").hidden) closePop(); });
 window.addEventListener("resize", () => { if (!$("pop").hidden) closePop(); });
 
-$("source").href = CFG.service.replace(/\/\d+$/, "");
 refresh();
 setInterval(refresh, CFG.refreshMinutes * 60 * 1000);
 }
