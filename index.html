@@ -190,6 +190,30 @@ thead th{font:700 12px/1.4 var(--mono);color:var(--dk);border-bottom:1px solid v
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tfoot td{font-weight:600;border-top:1px solid var(--green);border-bottom:0}
 .scroll{overflow-x:auto}
+/* people by country and year: dark header, banded rows, the country column stays in view, the total column stands out */
+#years{border:1px solid var(--n1);border-collapse:separate;border-spacing:0}   /* separate: the sticky column paints its own edges */
+#years th,#years td{padding:11px 12px;vertical-align:middle}
+#years thead th{background:var(--dk);color:#fff;border-bottom:0;letter-spacing:.03em}
+#years tbody td{background:#fff}
+#years tbody tr:nth-child(even) td{background:var(--n2)}
+#years tbody tr:hover td{background:#e9f5e3}
+#years .c{position:sticky;left:0;z-index:1;font-weight:600;border-right:1px solid var(--n1);white-space:nowrap}
+#years thead .c{z-index:2;border-right-color:var(--dk)}
+#years td.z{color:#b0b9ac}
+#years .t{border-left:3px solid var(--green);min-width:118px}
+#years thead th.t{background:var(--ink);color:var(--cta);font-size:13px}
+#years tbody td.t{background:#eef8e9}
+#years tbody tr:nth-child(even) td.t{background:#e3f3db}
+#years tbody tr:hover td.t{background:#d9efce}
+#years td.t b{display:block;font:700 16px/1.25 var(--mono);color:var(--ink)}
+#years .sh{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-top:5px}
+#years .sh .tr{width:58px;height:5px;background:#cfe5c4;border-radius:3px;overflow:hidden}
+#years .sh i{display:block;height:100%;background:var(--green)}
+#years .sh small{min-width:3em;font:400 12px var(--mono);color:var(--dk);text-align:right}
+#years tfoot td{background:var(--dk);color:#fff;border-top:0;padding:14px 12px}
+#years tfoot .c{border-right-color:var(--dk)}
+#years tfoot td.t{background:var(--cta);border-left-color:var(--green)}
+#years tfoot td.t b{font-size:18px}
 .more{margin-top:14px}
 .empty{padding:36px 0;color:var(--dk);text-align:center}
 .status{padding:70px 0;text-align:center;color:var(--dk)}
@@ -295,8 +319,9 @@ footer a{color:var(--cta)}
     <section class="wrap band cols" aria-label="Partners and projects">
       <div>
         <div class="hd"><img src="assets/icons/teamwork.svg" alt=""><h2>Implementing partners</h2></div>
-        <p class="sub">NPA's own teams are listed as NPA (direct implementation).</p>
+        <p class="sub">Largest partners first. NPA's own teams are listed as NPA (direct implementation).</p>
         <div class="scroll"><table id="partners"></table></div>
+        <button class="btn more cta hidden" id="pmore" type="button"></button>
       </div>
       <div>
         <div class="hd"><img src="assets/icons/document.svg" alt=""><h2>Projects and donors</h2></div>
@@ -408,7 +433,7 @@ const FBY = Object.fromEntries(FILTERS.map(f => [f.k, f]));
 const nameOf = (f, v) => f.name ? f.name(v) : v;
 const state = Object.fromEntries(FILTERS.map(f => [f.k, new Set()]));
 try { const q = new URLSearchParams(location.search); for (const f of FILTERS) if (q.get(f.k)) for (const v of q.get(f.k).split("|")) if (v) state[f.k].add(v); } catch (e) {}
-const ui = {timeIv: "year", mixIv: "month", showAll: false, donAll: false, regAll: new Set(), pop: null};
+const ui = {timeIv: "year", mixIv: "month", showAll: false, partAll: false, donAll: false, regAll: new Set(), pop: null};
 
 let ROWS = [], F = [];
 // except: one filter, or a list of filters, to leave out (a selector lists every value its own filter allows)
@@ -754,7 +779,8 @@ function renderShare(sp) {
 
 // ---------- tables ----------
 function table(id, head, body, foot) {
-  $(id).innerHTML = `<thead><tr>${head.map(([t, n]) => `<th${n ? ' class="num"' : ""}>${esc(t)}</th>`).join("")}</tr></thead><tbody>${body || `<tr><td colspan="${head.length}" class="empty">No sessions match these filters.</td></tr>`}</tbody>${foot || ""}`;
+  $(id).innerHTML = `<thead><tr>${head.map(([t, n, c]) => { const k = [n ? "num" : "", c || ""].join(" ").trim();
+    return `<th${k ? ` class="${k}"` : ""}>${esc(t)}</th>`; }).join("")}</tr></thead><tbody>${body || `<tr><td colspan="${head.length}" class="empty">No sessions match these filters.</td></tr>`}</tbody>${foot || ""}`;
 }
 function renderDonors() {
   const rows = ROWS.filter(r => matches(r, "donor")), all = sum(rows, "Total");
@@ -767,11 +793,15 @@ function renderDonors() {
     : `<p class="empty">No sessions match these filters.</p>`;
 }
 function renderPartners() {
-  const g = group(F, r => r.Implementing_Partner || NR).sort((a, b) => b.Total - a.Total);
-  table("partners", [["Partner"], ["Countries"], ["Sessions", 1], ["People", 1]], g.map(x => {
+  const g = group(F, r => r.Implementing_Partner || NR).sort((a, b) => b.Total - a.Total), limit = 10;
+  const shown = ui.partAll ? g : g.slice(0, limit);
+  table("partners", [["Partner"], ["Countries"], ["Sessions", 1], ["People", 1]], shown.map(x => {
     const c = [...new Set(x.rows.map(r => r.Country))].sort().join(", ");
     return `<tr><td>${esc(x.key)}</td><td>${esc(c)}</td><td class="num">${fmt(x.Sessions)}</td><td class="num">${fmt(x.Total)}</td></tr>`;
   }).join(""));
+  const b = $("pmore");
+  b.classList.toggle("hidden", g.length <= limit);
+  b.textContent = ui.partAll ? `Show the ${limit} largest only` : `Show all ${g.length} partners`;
 }
 function renderProjects() {
   const g = group(F, r => r.Project || NR).sort((a, b) => b.Total - a.Total), limit = 10;
@@ -787,10 +817,15 @@ function renderProjects() {
 function renderYears() {
   const years = [...new Set(F.map(r => r.Year))].sort((a, b) => a - b);
   const g = group(F, r => r.Country || NR).sort((a, b) => b.Total - a.Total);
-  const cell = (rows, y) => { const v = sum(rows.filter(r => r.Year === y), "Total"); return `<td class="num">${v ? fmt(v) : "–"}</td>`; };
-  const foot = g.length > 1 ? `<tfoot><tr><td>All countries</td>${years.map(y => cell(F, y)).join("")}<td class="num">${fmt(sum(F, "Total"))}</td></tr></tfoot>` : "";
-  table("years", [["Country"], ...years.map(y => [String(y), 1]), ["Total", 1]],
-    g.map(x => `<tr><td>${esc(x.key)}</td>${years.map(y => cell(x.rows, y)).join("")}<td class="num">${fmt(x.Total)}</td></tr>`).join(""), foot);
+  const all = sum(F, "Total");
+  const cell = (rows, y) => { const v = sum(rows.filter(r => r.Year === y), "Total");
+    return v ? `<td class="num">${fmt(v)}</td>` : `<td class="num z">–</td>`; };
+  // the total column: the number, and the country's share of all people reached as a small bar
+  const tot = (v, share) => `<td class="num t"><b>${fmt(v)}</b>${share ? `<span class="sh" title="${pct(v, all)} of all people reached">`
+    + `<span class="tr"><i style="width:${Math.max(2, 100 * v / (all || 1)).toFixed(1)}%"></i></span><small>${pct(v, all)}</small></span>` : ""}</td>`;
+  const foot = g.length > 1 ? `<tfoot><tr><td class="c">All countries</td>${years.map(y => cell(F, y)).join("")}${tot(all, false)}</tr></tfoot>` : "";
+  table("years", [["Country", 0, "c"], ...years.map(y => [String(y), 1]), ["Total", 1, "t"]],
+    g.map(x => `<tr><td class="c">${esc(x.key)}</td>${years.map(y => cell(x.rows, y)).join("")}${tot(x.Total, g.length > 1)}</tr>`).join(""), foot);
 }
 
 // ---------- map (ArcGIS Maps SDK for JavaScript) ----------
@@ -947,6 +982,7 @@ document.addEventListener("click", e => {
     if (k === "donors") { ui.donAll = !ui.donAll; return renderDonors(); }
     ui.regAll.has(k) ? ui.regAll.delete(k) : ui.regAll.add(k); return renderRegions(); }
   if (t.id === "more") { ui.showAll = !ui.showAll; return renderProjects(); }
+  if (t.id === "pmore") { ui.partAll = !ui.partAll; return renderPartners(); }
   if (t.closest("#tseg") && t.dataset.iv) { ui.timeIv = t.dataset.iv; return renderTime(); }
   if (t.closest("#xseg") && t.dataset.iv) { ui.mixIv = t.dataset.iv; return renderMix(); }
 });
